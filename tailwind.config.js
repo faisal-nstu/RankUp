@@ -15,10 +15,10 @@ export default {
           border: '#23293d',
         },
         primary: {
-          DEFAULT: '#8b5cf6', // Violet accent
-          hover: '#7c3aed',
-          light: '#a78bfa',
-          dark: '#6d28d9',
+          DEFAULT: 'var(--color-primary, #f59e0b)',
+          hover: 'var(--color-primary-hover, #d97706)',
+          light: 'var(--color-primary-light, #fbbf24)',
+          foreground: 'var(--color-primary-foreground, #0d0f18)',
         },
         surface: {
           50: '#f8fafc',
@@ -27,17 +27,14 @@ export default {
           300: '#10131e',
           400: '#0b0d14',
         },
-        uno: {
-          red: '#ef4444',
-          blue: '#3b82f6',
-          green: '#22c55e',
-          yellow: '#eab308',
-        },
         status: {
           approved: '#10b981',
           pending: '#f59e0b',
           rejected: '#ef4444',
         }
+      },
+      boxShadow: {
+        'bold': '0 8px 30px var(--theme-glow, rgba(245, 158, 11, 0.25))',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
