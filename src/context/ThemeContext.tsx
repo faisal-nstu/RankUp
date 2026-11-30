@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-export type ThemeMode = 'black-yellow' | 'white-black';
+export type ThemeMode = 'black-yellow' | 'yellow-black' | 'white-black' | 'black-white';
 
 export interface ThemeConfig {
   id: ThemeMode;
   name: string;
+  shortName: string;
   bg: string;              // Canvas background
-  boxBg: string;           // Square box background
+  boxBg: string;           // Ticket/Box background
   boxText: string;         // Text inside the box
   boxTextMuted: string;    // Muted text inside the box
   screenText: string;      // Header/screen text outside boxes
@@ -17,9 +18,11 @@ export interface ThemeConfig {
 }
 
 export const THEMES: Record<ThemeMode, ThemeConfig> = {
+  // Option 1: Screenshot 1 & 3 — Yellow canvas with Square Black Boxes
   'black-yellow': {
     id: 'black-yellow',
-    name: 'Black on Yellow (Default)',
+    name: 'Yellow Canvas • Black Box',
+    shortName: 'Yellow-Black',
     bg: '#f8b72a',             // Bold warm golden yellow background
     boxBg: '#000000',          // Pure square black box
     boxText: '#ffffff',        // Stark white text inside box
@@ -30,9 +33,26 @@ export const THEMES: Record<ThemeMode, ThemeConfig> = {
     buttonBg: '#000000',
     buttonText: '#ffffff',
   },
+  // Option 2: Screenshot 2 ("BOOKING PASS / NEW YORK CITY") — Black canvas with Yellow Ticket Box
+  'yellow-black': {
+    id: 'yellow-black',
+    name: 'Black Canvas • Yellow Ticket',
+    shortName: 'Black-Yellow',
+    bg: '#000000',             // Deep pitch black canvas background
+    boxBg: '#f8b72a',          // Bold yellow square flight boarding pass box
+    boxText: '#000000',        // Deep black text inside yellow ticket
+    boxTextMuted: '#523e07',
+    screenText: '#ffffff',     // Stark white text on black canvas
+    screenTextMuted: '#9ca3af',
+    border: '#f8b72a',
+    buttonBg: '#f8b72a',
+    buttonText: '#000000',
+  },
+  // Option 3: Clean stark white box on black canvas
   'white-black': {
     id: 'white-black',
-    name: 'White on Black (Monochrome)',
+    name: 'Black Canvas • White Box',
+    shortName: 'Black-White',
     bg: '#0a0a0a',             // Deep black canvas background
     boxBg: '#ffffff',          // Pure stark white square box
     boxText: '#000000',        // Pitch black text inside box
@@ -43,17 +63,34 @@ export const THEMES: Record<ThemeMode, ThemeConfig> = {
     buttonBg: '#ffffff',
     buttonText: '#000000',
   },
+  // Option 4: White canvas with sharp black boxes
+  'black-white': {
+    id: 'black-white',
+    name: 'White Canvas • Black Box',
+    shortName: 'White-Black',
+    bg: '#f4f4f5',             // Stark crisp white canvas background
+    boxBg: '#000000',          // Pitch black square box
+    boxText: '#ffffff',        // Stark white text inside box
+    boxTextMuted: '#9ca3af',
+    screenText: '#000000',     // Pitch black text on white
+    screenTextMuted: '#52525b',
+    border: '#000000',
+    buttonBg: '#000000',
+    buttonText: '#ffffff',
+  },
 };
 
 interface ThemeContextType {
   theme: ThemeMode;
   themeConfig: ThemeConfig;
   setTheme: (theme: ThemeMode) => void;
-  toggleTheme: () => void;
+  nextTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
-const THEME_STORAGE_KEY = 'uno_league_theme_mode_v3';
+const THEME_STORAGE_KEY = 'uno_league_theme_mode_v4';
+
+const THEME_CYCLE: ThemeMode[] = ['black-yellow', 'yellow-black', 'white-black', 'black-white'];
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeMode>(() => {
@@ -67,8 +104,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     applyTheme(t);
   };
 
-  const toggleTheme = () => {
-    setTheme(theme === 'black-yellow' ? 'white-black' : 'black-yellow');
+  const nextTheme = () => {
+    const currentIndex = THEME_CYCLE.indexOf(theme);
+    const nextIndex = (currentIndex + 1) % THEME_CYCLE.length;
+    setTheme(THEME_CYCLE[nextIndex]);
   };
 
   const applyTheme = (t: ThemeMode) => {
@@ -91,7 +130,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [theme]);
 
   return (
-    <ThemeContext.Provider value={{ theme, themeConfig: THEMES[theme], setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, themeConfig: THEMES[theme], setTheme, nextTheme }}>
       {children}
     </ThemeContext.Provider>
   );

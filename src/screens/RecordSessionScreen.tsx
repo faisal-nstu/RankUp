@@ -14,8 +14,7 @@ export const RecordSessionScreen: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { members, recordSession, checkDuplicate } = useGroup();
-  const { theme } = useTheme();
-  const isYellow = theme === 'black-yellow';
+  const { themeConfig } = useTheme();
 
   const [sessionDate, setSessionDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [participants, setParticipants] = useState<ParticipantEntry[]>([
@@ -120,26 +119,42 @@ export const RecordSessionScreen: React.FC = () => {
   return (
     <div className="max-w-md mx-auto space-y-4 animate-fadeIn">
       <div>
-        <p className={`text-[10px] font-black uppercase font-mono tracking-widest ${isYellow ? 'text-black/60' : 'text-white/60'}`}>
+        <p
+          className="text-[10px] font-black uppercase font-mono tracking-widest opacity-60"
+          style={{ color: themeConfig.screenText }}
+        >
           GAME NIGHT ENTRY
         </p>
-        <h1 className={`text-3xl font-black uppercase tracking-tighter ${isYellow ? 'text-black' : 'text-white'}`}>
+        <h1
+          className="text-3xl font-black uppercase tracking-tighter"
+          style={{ color: themeConfig.screenText }}
+        >
           LOG SESSION
         </h1>
       </div>
 
       {errorMessage && (
-        <div className={`p-3 text-xs font-mono font-bold border-2 ${
-          isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
-        }`}>
+        <div
+          className="p-3 text-xs font-mono font-bold border-2"
+          style={{
+            backgroundColor: themeConfig.boxBg,
+            color: themeConfig.boxText,
+            borderColor: themeConfig.border,
+          }}
+        >
           ! {errorMessage}
         </div>
       )}
 
       {duplicateSession && (
-        <div className={`p-3 text-xs font-mono border-2 ${
-          isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
-        }`}>
+        <div
+          className="p-3 text-xs font-mono border-2"
+          style={{
+            backgroundColor: themeConfig.boxBg,
+            color: themeConfig.boxText,
+            borderColor: themeConfig.border,
+          }}
+        >
           <p className="font-black uppercase">WARNING: DUPLICATE DATE</p>
           <p className="opacity-80">Another session exists on {sessionDate}. Verify before submitting.</p>
         </div>
@@ -148,9 +163,12 @@ export const RecordSessionScreen: React.FC = () => {
       {/* Main Square Box Form */}
       <form
         onSubmit={handleReviewClick}
-        className={`p-5 rounded-none border-2 shadow-2xl space-y-5 ${
-          isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
-        }`}
+        className="p-5 rounded-none border-2 shadow-2xl space-y-5"
+        style={{
+          backgroundColor: themeConfig.boxBg,
+          color: themeConfig.boxText,
+          borderColor: themeConfig.border,
+        }}
       >
         {/* Date Field */}
         <div>
@@ -161,9 +179,12 @@ export const RecordSessionScreen: React.FC = () => {
             type="date"
             value={sessionDate}
             onChange={(e) => setSessionDate(e.target.value)}
-            className={`w-full font-mono font-black text-sm p-3 border-2 rounded-none focus:outline-none ${
-              isYellow ? 'bg-white text-black border-white' : 'bg-black text-white border-black'
-            }`}
+            className="w-full font-mono font-black text-sm p-3 border-2 rounded-none focus:outline-none"
+            style={{
+              backgroundColor: themeConfig.buttonBg,
+              color: themeConfig.buttonText,
+              borderColor: themeConfig.border,
+            }}
             required
           />
         </div>
@@ -187,17 +208,19 @@ export const RecordSessionScreen: React.FC = () => {
             {participants.map((entry, idx) => (
               <div
                 key={idx}
-                className={`flex items-center gap-2 p-2 border ${
-                  isYellow ? 'border-white/20' : 'border-black/20'
-                }`}
+                className="flex items-center gap-2 p-2 border"
+                style={{ borderColor: 'currentColor', opacity: 0.9 }}
               >
                 <div className="flex-1">
                   <select
                     value={entry.userId}
                     onChange={(e) => updateParticipantUser(idx, e.target.value)}
-                    className={`w-full font-mono text-xs font-bold p-2 border rounded-none focus:outline-none ${
-                      isYellow ? 'bg-black text-white border-white/40' : 'bg-white text-black border-black/40'
-                    }`}
+                    className="w-full font-mono text-xs font-bold p-2 border rounded-none focus:outline-none"
+                    style={{
+                      backgroundColor: themeConfig.boxBg,
+                      color: themeConfig.boxText,
+                      borderColor: 'currentColor',
+                    }}
                   >
                     <option value="" disabled>Select Player...</option>
                     {members.map(m => (
@@ -209,9 +232,10 @@ export const RecordSessionScreen: React.FC = () => {
                 </div>
 
                 <div className="w-24">
-                  <div className={`flex items-center border px-2 py-1 ${
-                    isYellow ? 'border-white/40 bg-black' : 'border-black/40 bg-white'
-                  }`}>
+                  <div
+                    className="flex items-center border px-2 py-1"
+                    style={{ borderColor: 'currentColor', backgroundColor: themeConfig.boxBg }}
+                  >
                     <input
                       type="number"
                       min="0"
@@ -236,20 +260,22 @@ export const RecordSessionScreen: React.FC = () => {
         </div>
 
         {/* Calculated Matches */}
-        <div className={`p-3 border font-mono flex items-center justify-between ${
-          isYellow ? 'border-white/20 bg-white/5' : 'border-black/20 bg-black/5'
-        }`}>
+        <div
+          className="p-3 border font-mono flex items-center justify-between"
+          style={{ borderColor: 'currentColor' }}
+        >
           <span className="text-xs uppercase font-bold opacity-70">TOTAL MATCHES:</span>
           <span className="text-xl font-black">{totalMatches}</span>
         </div>
 
         <button
           type="submit"
-          className={`w-full py-4 font-mono font-black uppercase tracking-widest text-sm rounded-none border-2 transition-all transform active:scale-95 ${
-            isYellow
-              ? 'bg-white text-black border-white hover:bg-white/90'
-              : 'bg-black text-white border-black hover:bg-black/90'
-          }`}
+          className="w-full py-4 font-mono font-black uppercase tracking-widest text-sm rounded-none border-2 transition-all transform active:scale-95 shadow-xl"
+          style={{
+            backgroundColor: themeConfig.buttonBg,
+            color: themeConfig.buttonText,
+            borderColor: themeConfig.border,
+          }}
         >
           REVIEW SUBMISSION
         </button>
@@ -258,13 +284,19 @@ export const RecordSessionScreen: React.FC = () => {
       {/* Review Dialog */}
       {isReviewOpen && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
-          <div className={`p-6 rounded-none max-w-sm w-full space-y-4 border-2 shadow-2xl ${
-            isYellow ? 'bg-black text-white border-white' : 'bg-white text-black border-black'
-          }`}>
+          <div
+            className="p-6 rounded-none max-w-sm w-full space-y-4 border-2 shadow-2xl"
+            style={{
+              backgroundColor: themeConfig.boxBg,
+              color: themeConfig.boxText,
+              borderColor: themeConfig.border,
+            }}
+          >
             <h2 className="text-lg font-black uppercase font-mono tracking-tight">CONFIRM DETAILS</h2>
-            <div className={`p-3 font-mono text-xs space-y-1.5 border ${
-              isYellow ? 'border-white/20' : 'border-black/20'
-            }`}>
+            <div
+              className="p-3 font-mono text-xs space-y-1.5 border"
+              style={{ borderColor: 'currentColor' }}
+            >
               <div className="flex justify-between">
                 <span className="opacity-70">DATE:</span>
                 <span className="font-bold">{sessionDate}</span>
@@ -290,9 +322,8 @@ export const RecordSessionScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsReviewOpen(false)}
-                className={`flex-1 py-3 text-xs font-black uppercase border ${
-                  isYellow ? 'border-white text-white' : 'border-black text-black'
-                }`}
+                className="flex-1 py-3 text-xs font-black uppercase border"
+                style={{ borderColor: 'currentColor' }}
               >
                 BACK
               </button>
@@ -300,9 +331,12 @@ export const RecordSessionScreen: React.FC = () => {
                 type="button"
                 onClick={handleFinalSubmit}
                 disabled={isSubmitting}
-                className={`flex-1 py-3 text-xs font-black uppercase border-2 flex items-center justify-center gap-1 ${
-                  isYellow ? 'bg-white text-black border-white' : 'bg-black text-white border-black'
-                }`}
+                className="flex-1 py-3 text-xs font-black uppercase border-2 flex items-center justify-center gap-1"
+                style={{
+                  backgroundColor: themeConfig.buttonBg,
+                  color: themeConfig.buttonText,
+                  borderColor: themeConfig.border,
+                }}
               >
                 {isSubmitting ? 'SAVING...' : 'CONFIRM'}
               </button>

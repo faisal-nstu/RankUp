@@ -8,19 +8,20 @@ import { useTheme } from '../context/ThemeContext';
 export const SimpleDashboardScreen: React.FC = () => {
   const { user } = useAuth();
   const { activeGroup, leaderboard, myPendingVoteCount } = useGroup();
-  const { theme } = useTheme();
+  const { themeConfig } = useTheme();
   
   // Toggle between 'wins' and 'percentage'
   const [viewMode, setViewMode] = useState<'wins' | 'percentage'>('wins');
 
-  const isYellow = theme === 'black-yellow';
-
   if (!activeGroup) {
     return (
       <div
-        className={`p-6 rounded-none text-center max-w-sm mx-auto mt-8 border-2 ${
-          isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
-        }`}
+        className="p-6 rounded-none text-center max-w-sm mx-auto mt-8 border-2 shadow-2xl"
+        style={{
+          backgroundColor: themeConfig.boxBg,
+          color: themeConfig.boxText,
+          borderColor: themeConfig.border,
+        }}
       >
         <h2 className="text-lg font-black uppercase tracking-tight mb-2">No Group Joined</h2>
         <p className="text-xs opacity-70 mb-4 font-mono">
@@ -28,9 +29,12 @@ export const SimpleDashboardScreen: React.FC = () => {
         </p>
         <Link
           to="/members"
-          className={`px-4 py-2 font-black uppercase text-xs inline-block rounded-none ${
-            isYellow ? 'bg-white text-black' : 'bg-black text-white'
-          }`}
+          className="px-4 py-2 font-black uppercase text-xs inline-block rounded-none border-2"
+          style={{
+            backgroundColor: themeConfig.buttonBg,
+            color: themeConfig.buttonText,
+            borderColor: themeConfig.border,
+          }}
         >
           Go to Members / Groups
         </Link>
@@ -49,8 +53,14 @@ export const SimpleDashboardScreen: React.FC = () => {
 
   return (
     <div className="max-w-md mx-auto space-y-4 animate-fadeIn">
-      {/* Flight Pass / Big Airport Code Title Banner like "NYC to LA" */}
-      <div className={`p-4 border-2 rounded-none ${isYellow ? 'border-black text-black' : 'border-white text-white'}`}>
+      {/* Flight Pass Header Banner */}
+      <div
+        className="p-4 border-2 rounded-none shadow-sm"
+        style={{
+          borderColor: themeConfig.screenText,
+          color: themeConfig.screenText,
+        }}
+      >
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[10px] font-black uppercase tracking-widest opacity-60">LEAGUE DIVISION</p>
@@ -65,11 +75,12 @@ export const SimpleDashboardScreen: React.FC = () => {
             <p className="text-[10px] font-black uppercase tracking-widest opacity-60">MODE</p>
             <button
               onClick={() => setViewMode(prev => (prev === 'wins' ? 'percentage' : 'wins'))}
-              className={`mt-1 px-3 py-1.5 font-mono text-xs font-black uppercase tracking-wider border-2 rounded-none transition-all active:scale-95 ${
-                isYellow
-                  ? 'bg-black text-white border-black hover:bg-black/90'
-                  : 'bg-white text-black border-white hover:bg-white/90'
-              }`}
+              className="mt-1 px-3 py-1.5 font-mono text-xs font-black uppercase tracking-wider border-2 rounded-none transition-all active:scale-95 shadow-md"
+              style={{
+                backgroundColor: themeConfig.screenText,
+                color: themeConfig.bg,
+                borderColor: themeConfig.screenText,
+              }}
             >
               {viewMode === 'wins' ? 'SHOW %' : 'SHOW WINS'}
             </button>
@@ -81,11 +92,12 @@ export const SimpleDashboardScreen: React.FC = () => {
       {myPendingVoteCount > 0 && (
         <Link
           to="/approvals"
-          className={`flex items-center justify-between p-3.5 border-2 rounded-none transition-all font-mono text-xs ${
-            isYellow
-              ? 'bg-black text-white border-black hover:bg-black/90'
-              : 'bg-white text-black border-white hover:bg-white/90'
-          }`}
+          className="flex items-center justify-between p-3.5 border-2 rounded-none transition-all font-mono text-xs shadow-md"
+          style={{
+            backgroundColor: themeConfig.boxBg,
+            color: themeConfig.boxText,
+            borderColor: themeConfig.border,
+          }}
         >
           <span className="font-black uppercase tracking-wide">
             ★ {myPendingVoteCount} session log awaiting your vote
@@ -96,18 +108,20 @@ export const SimpleDashboardScreen: React.FC = () => {
         </Link>
       )}
 
-      {/* Square Black Box (or Square White Box in Monochrome) matching the flight booking card */}
+      {/* Flight Boarding Pass Square Box matching the Dribbble concept */}
       <div
-        className={`rounded-none border-2 shadow-2xl overflow-hidden ${
-          isYellow
-            ? 'bg-black text-white border-black'
-            : 'bg-white text-black border-white'
-        }`}
+        className="rounded-none border-2 shadow-2xl overflow-hidden"
+        style={{
+          backgroundColor: themeConfig.boxBg,
+          color: themeConfig.boxText,
+          borderColor: themeConfig.border,
+        }}
       >
-        {/* Ticket Barcode / Header Strip */}
-        <div className={`p-4 border-b-2 flex items-center justify-between font-mono text-xs ${
-          isYellow ? 'border-white/20' : 'border-black/20'
-        }`}>
+        {/* Boarding Pass Barcode Strip */}
+        <div
+          className="p-4 border-b-2 flex items-center justify-between font-mono text-xs"
+          style={{ borderColor: 'currentColor', opacity: 0.9 }}
+        >
           <div>
             <span className="font-black uppercase tracking-widest text-[11px]">STANDINGS BOARD</span>
             <p className="text-[10px] opacity-60 uppercase">SORTED BY {viewMode === 'wins' ? 'TOTAL WINS' : 'WIN PERCENTAGE'}</p>
@@ -117,8 +131,8 @@ export const SimpleDashboardScreen: React.FC = () => {
           </span>
         </div>
 
-        {/* Clean Ranking List: Name at Left, Number at Right inside the square box */}
-        <div className={`divide-y-2 ${isYellow ? 'divide-white/10' : 'divide-black/10'}`}>
+        {/* Ranking Rows: Name at Left, Number at Right inside the square box */}
+        <div className="divide-y-2" style={{ borderColor: 'currentColor' }}>
           {sortedList.length === 0 ? (
             <div className="p-8 text-center text-xs font-mono opacity-60">
               NO APPROVED SESSIONS RECORDED YET.
@@ -129,9 +143,10 @@ export const SimpleDashboardScreen: React.FC = () => {
               return (
                 <div
                   key={player.user_id}
-                  className={`flex items-center justify-between p-4 px-5 transition-colors ${
-                    isCurrentUser ? (isYellow ? 'bg-white/10' : 'bg-black/10') : ''
-                  }`}
+                  className="flex items-center justify-between p-4 px-5 transition-colors"
+                  style={{
+                    backgroundColor: isCurrentUser ? 'rgba(128, 128, 128, 0.15)' : 'transparent',
+                  }}
                 >
                   {/* Left: Position & Name */}
                   <div className="flex items-center gap-3">
@@ -143,9 +158,10 @@ export const SimpleDashboardScreen: React.FC = () => {
                         {player.display_name}
                       </span>
                       {isCurrentUser && (
-                        <span className={`text-[9px] font-black uppercase font-mono px-1 py-0.5 border ${
-                          isYellow ? 'border-white text-white' : 'border-black text-black'
-                        }`}>
+                        <span
+                          className="text-[9px] font-black uppercase font-mono px-1 py-0.5 border"
+                          style={{ borderColor: 'currentColor' }}
+                        >
                           YOU
                         </span>
                       )}
@@ -175,11 +191,12 @@ export const SimpleDashboardScreen: React.FC = () => {
       {/* Prominent Square "SEARCH FLIGHTS" style Primary Action Button */}
       <Link
         to="/record"
-        className={`w-full py-4 font-black uppercase tracking-widest text-sm rounded-none border-2 flex items-center justify-center gap-2 transition-all transform active:scale-95 shadow-xl ${
-          isYellow
-            ? 'bg-black text-white border-black hover:bg-black/90'
-            : 'bg-white text-black border-white hover:bg-white/90'
-        }`}
+        className="w-full py-4 font-black uppercase tracking-widest text-sm rounded-none border-2 flex items-center justify-center gap-2 transition-all transform active:scale-95 shadow-2xl"
+        style={{
+          backgroundColor: themeConfig.buttonBg,
+          color: themeConfig.buttonText,
+          borderColor: themeConfig.border,
+        }}
       >
         <PlusCircle className="w-4 h-4" />
         <span>LOG WINS IN SESSION</span>

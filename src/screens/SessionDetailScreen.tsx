@@ -10,8 +10,7 @@ export const SessionDetailScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { sessions, castVote } = useGroup();
-  const { theme } = useTheme();
-  const isYellow = theme === 'black-yellow';
+  const { themeConfig } = useTheme();
 
   const session = sessions.find(s => s.id === id);
   const [isVoting, setIsVoting] = useState(false);
@@ -19,13 +18,24 @@ export const SessionDetailScreen: React.FC = () => {
 
   if (!session) {
     return (
-      <div className={`text-center py-12 max-w-sm mx-auto p-6 border-2 font-mono ${
-        isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
-      }`}>
+      <div
+        className="text-center py-12 max-w-sm mx-auto p-6 border-2 font-mono shadow-2xl"
+        style={{
+          backgroundColor: themeConfig.boxBg,
+          color: themeConfig.boxText,
+          borderColor: themeConfig.border,
+        }}
+      >
         <h2 className="text-lg font-black uppercase">SESSION NOT FOUND</h2>
-        <Link to="/" className={`mt-4 px-4 py-2 font-black uppercase text-xs inline-block border ${
-          isYellow ? 'bg-white text-black border-white' : 'bg-black text-white border-black'
-        }`}>
+        <Link
+          to="/"
+          className="mt-4 px-4 py-2 font-black uppercase text-xs inline-block border-2"
+          style={{
+            backgroundColor: themeConfig.buttonBg,
+            color: themeConfig.buttonText,
+            borderColor: themeConfig.border,
+          }}
+        >
           RETURN
         </Link>
       </div>
@@ -60,16 +70,26 @@ export const SessionDetailScreen: React.FC = () => {
 
   return (
     <div className="max-w-md mx-auto space-y-4 animate-fadeIn font-mono">
-      <Link to="/approvals" className={`inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider mb-1 ${
-        isYellow ? 'text-black' : 'text-white'
-      }`}>
+      <Link
+        to="/approvals"
+        className="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider mb-1"
+        style={{ color: themeConfig.screenText }}
+      >
         <ChevronLeft className="w-4 h-4" /> BACK TO APPROVALS
       </Link>
 
-      <div className={`p-5 rounded-none border-2 shadow-2xl space-y-4 ${
-        isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
-      }`}>
-        <div className="flex items-center justify-between pb-3 border-b border-current/20">
+      <div
+        className="p-5 rounded-none border-2 shadow-2xl space-y-4"
+        style={{
+          backgroundColor: themeConfig.boxBg,
+          color: themeConfig.boxText,
+          borderColor: themeConfig.border,
+        }}
+      >
+        <div
+          className="flex items-center justify-between pb-3 border-b"
+          style={{ borderColor: 'currentColor', opacity: 0.9 }}
+        >
           <div>
             <h1 className="text-xl font-black uppercase tracking-tight">
               {formatDate(session.session_date)}
@@ -79,9 +99,10 @@ export const SessionDetailScreen: React.FC = () => {
             </p>
           </div>
 
-          <span className={`text-[10px] font-black uppercase px-2 py-0.5 border ${
-            isYellow ? 'border-white text-white' : 'border-black text-black'
-          }`}>
+          <span
+            className="text-[10px] font-black uppercase px-2 py-0.5 border"
+            style={{ borderColor: 'currentColor' }}
+          >
             {session.status}
           </span>
         </div>
@@ -97,9 +118,10 @@ export const SessionDetailScreen: React.FC = () => {
           <p className="text-[10px] font-black uppercase tracking-wider opacity-60">
             RESULTS ({session.total_matches} TOTAL MATCHES)
           </p>
-          <div className={`p-3.5 space-y-2 border ${
-            isYellow ? 'border-white/20 bg-white/5' : 'border-black/20 bg-black/5'
-          }`}>
+          <div
+            className="p-3.5 space-y-2 border"
+            style={{ borderColor: 'currentColor', backgroundColor: 'rgba(128, 128, 128, 0.1)' }}
+          >
             {participants.map(res => (
               <div key={res.user_id} className="flex justify-between items-center text-sm">
                 <span className="font-bold uppercase">
@@ -113,7 +135,10 @@ export const SessionDetailScreen: React.FC = () => {
         </div>
 
         {/* Vote Breakdown */}
-        <div className="space-y-2 pt-2 border-t border-current/20 text-xs">
+        <div
+          className="space-y-2 pt-2 border-t text-xs"
+          style={{ borderColor: 'currentColor', opacity: 0.9 }}
+        >
           <div className="flex justify-between font-bold opacity-80">
             <span>APPROVALS: {approvals.length} / {thresholdNeeded} NEEDED</span>
             <span>REJECTIONS: {rejections.length}</span>
@@ -127,18 +152,24 @@ export const SessionDetailScreen: React.FC = () => {
                   <button
                     onClick={() => handleVote('reject')}
                     disabled={isVoting}
-                    className={`flex-1 py-3 text-xs font-black uppercase border-2 transition ${
-                      isYellow ? 'border-white text-white' : 'border-black text-black'
-                    }`}
+                    className="flex-1 py-3 text-xs font-black uppercase border-2 transition"
+                    style={{
+                      backgroundColor: 'transparent',
+                      color: themeConfig.boxText,
+                      borderColor: 'currentColor',
+                    }}
                   >
                     REJECT
                   </button>
                   <button
                     onClick={() => handleVote('approve')}
                     disabled={isVoting}
-                    className={`flex-1 py-3 text-xs font-black uppercase border-2 transition ${
-                      isYellow ? 'bg-white text-black border-white' : 'bg-black text-white border-black'
-                    }`}
+                    className="flex-1 py-3 text-xs font-black uppercase border-2 transition shadow-md"
+                    style={{
+                      backgroundColor: themeConfig.buttonBg,
+                      color: themeConfig.buttonText,
+                      borderColor: themeConfig.border,
+                    }}
                   >
                     APPROVE
                   </button>
