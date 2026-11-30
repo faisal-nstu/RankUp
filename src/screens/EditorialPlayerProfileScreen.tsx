@@ -1,0 +1,178 @@
+import React, { useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { Trophy, Percent, Flame, Calendar, ArrowRight, Edit2, Check } from 'lucide-react';
+import { useGroup } from '../context/GroupContext';
+import { useAuth } from '../context/AuthContext';
+import { formatDate } from '../lib/utils';
+import { StatCard } from '../components/ui/StatCard';
+import { PlayerAvatar } from '../components/ui/PlayerAvatar';
+import { SecondaryButton } from '../components/ui/SecondaryButton';
+
+export const EditorialPlayerProfileScreen: React.FC = () => {
+  const { userId } = useParams<{ userId: string }>();
+  const { user, updateProfile } = useAuth();
+  const { getPlayerStats, sessions } = useGroup();
+
+  const targetId = userId || user?.id || '';
+  const stats = getPlayerStats(targetId);
+  const isOwnProfile = user?.id === targetId;
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [displayName, setDisplayName] = useState(stats.display_name);
+
+  const participatedApprovedSessions = sessions.filter(s =>
+    s.status === 'approved' && (s.results || []).some(r => r.user_id === targetId)
+  );
+
+  const handleSaveProfile = async () => {
+    if (!displayName.trim()) return;
+    await updateProfile(displayName.trim());
+    setIsEditing(false);
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-6 animate-fadeIn">
+      {/* Editorial Profile Card */}
+      <div className="border-4 border-deep-black bg-deep-black text-white p-6 sm:p-8 shadow-brutal-lg flex flex-col sm:flex-row items-center sm:items-start gap-6">
+        <PlayerAvatar
+          displayName={stats.display_name}
+          avatarUrl={stats.avatar_url}
+          size="xl"
+          className="border-primary"
+        />
+
+        <div className="flex-1 text-center sm:text-left">
+          <p className="font-mono text-xs uppercase tracking-widest text-primary font-bold">
+            LEAGUE COMPETITOR DOSSIER
+          </p>
+
+          {isEditing ? (
+            <div className="flex items-center gap-2 mt-1 justify-center sm:justify-start">
+              <input
+                type="text"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className="bg-white text-deep-black font-display font-black text-xl uppercase px-3 py-1 border-2 border-primary focus:outline-none"
+              />
+              <button
+                onClick={handleSaveProfile}
+                className="p-2 bg-primary text-deep-black font-bold border border-primary hover:bg-muted-gold cursor-pointer"
+              >
+                <Check className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 justify-center sm:justify-start mt-0.5">
+              <h1 className="font-display font-black text-3xl sm:text-4xl uppercase tracking-tight text-white">
+                {stats.display_name}
+              </h1>
+              {isOwnProfile && (
+                <button
+                  onClick={() => {
+                    setDisplayName(stats.display_name);
+                    setIsEditing(true);
+                  }}
+                  className="p-1.5 text-primary hover:text-white transition cursor-pointer"
+                  title="Edit Name"
+                >
+                  <Edit2 className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-wrap items-center justify-center sm:justify-start gap-2 font-mono text-xs">
+            <span className="bg-primary text-deep-black font-black px-2.5 py-1 tracking-wider uppercase">
+              RANK #{stats.total_wins > 0 ? 'ACTIVE' : 'UNRANKED'}
+            </span>
+            <span className="border border-white/30 text-white/80 px-2.5 py-1 uppercase tracking-wider">
+              {stats.total_sessions} SESSIONS PARTICIPATED
+            </span>
+            <span className="border border-white/30 text-white/80 px-2.5 py-1 uppercase tracking-wider">
+              {stats.total_matches} MATCHES
+            </span>
+          </div>
+        </div>
+
+        {/* Oversized Win Count on profile */}
+        <div className="text-center sm:text-right border-t sm:border-t-0 border-white/20 pt-3 sm:pt-0 w-full sm:w-auto">
+          <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">
+            TOTAL APPROVED WINS
+          </p>
+          <div className="font-display font-black text-6xl text-primary tracking-tighter leading-none mt-1">
+            {stats.total_wins}
+            <span className="font-mono text-xl text-white ml-1">W</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <StatCard
+          label="WIN RATE"
+          value={`${stats.win_rate.toFixed(1)}%`}
+          subtext="WINS / MATCHES"
+          highlight
+        />
+        <StatCard
+          label="CURRENT STREAK"
+          value={stats.current_streak}
+          subtext="CONSECUTIVE WINS"
+        />
+        <StatCard
+          label="SESSIONS PLAYED"
+          value={stats.total_sessions}
+          subtext="APPROVED MATCHES"
+        />
+        <StatCard
+          label="BEST SESSION"
+          value={`${stats.best_session_wins}W`}
+          subtext="RECORD IN SINGLE SESS"
+        />
+      </div>
+
+      {/* Recent Performance Log */}
+      <div className="border-4 border-deep-black bg-warm-cream shadow-brutal-lg p-6 space-y-4">
+        <h2 className="font-display font-black text-xl uppercase tracking-tight flex items-center gap-2">
+          <Calendar className="w-5 h-5 text-deep-black" /> RECENT APPROVED PERFORMANCE
+        </h2>
+
+        <div className="divide-y-2 divide-deep-black border-2 border-deep-black bg-white">
+          {participatedApprovedSessions.length === 0 ? (
+            <p className="p-6 text-center font-mono text-xs uppercase text-deep-black/60">
+              No approved session history recorded for this player.
+            </p>
+          ) : (
+            participatedApprovedSessions.map(session => {
+              const myResult = (session.results || []).find(r => r.user_id === targetId);
+              return (
+                <Link
+                  key={session.id}
+                  to={`/session/${session.id}`}
+                  className="p-4 flex items-center justify-between hover:bg-neutral-100 transition group"
+                >
+                  <div>
+                    <span className="font-display font-black text-base uppercase text-deep-black group-hover:underline">
+                      {formatDate(session.session_date)}
+                    </span>
+                    <p className="font-mono text-[11px] uppercase text-deep-black/60">
+                      SESSION TOTAL: {session.total_matches} MATCHES
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    <span className="font-display font-black text-2xl text-deep-black">
+                      {myResult?.wins || 0}
+                      <span className="font-mono text-xs opacity-60 ml-0.5">W</span>
+                    </span>
+                    <ArrowRight className="w-4 h-4 text-deep-black/60 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </Link>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

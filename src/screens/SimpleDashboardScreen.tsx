@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { PlusCircle, ArrowRight } from 'lucide-react';
-import { useGroup } from '../context/GroupContext';
-import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { PlusCircle, ArrowRight } from "lucide-react";
+import { useGroup } from "../context/GroupContext";
+import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 
 export const SimpleDashboardScreen: React.FC = () => {
   const { user } = useAuth();
   const { activeGroup, leaderboard, myPendingVoteCount } = useGroup();
   const { themeConfig } = useTheme();
-  
+
   // Toggle between 'wins' and 'percentage'
-  const [viewMode, setViewMode] = useState<'wins' | 'percentage'>('wins');
+  const [viewMode, setViewMode] = useState<"wins" | "percentage">("wins");
 
   if (!activeGroup) {
     return (
@@ -23,7 +23,9 @@ export const SimpleDashboardScreen: React.FC = () => {
           borderColor: themeConfig.border,
         }}
       >
-        <h2 className="text-lg font-black uppercase tracking-tight mb-2">No Group Joined</h2>
+        <h2 className="text-lg font-black uppercase tracking-tight mb-2">
+          No Group Joined
+        </h2>
         <p className="text-xs opacity-70 mb-4 font-mono">
           Please join or create a group to view rankings.
         </p>
@@ -44,7 +46,7 @@ export const SimpleDashboardScreen: React.FC = () => {
 
   // Sort leaderboard by selected viewMode
   const sortedList = [...leaderboard].sort((a, b) => {
-    if (viewMode === 'wins') {
+    if (viewMode === "wins") {
       return b.total_wins - a.total_wins;
     } else {
       return b.win_rate - a.win_rate;
@@ -63,7 +65,9 @@ export const SimpleDashboardScreen: React.FC = () => {
       >
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest opacity-60">LEAGUE DIVISION</p>
+            <p className="text-[10px] font-black uppercase tracking-widest opacity-60">
+              LEAGUE DIVISION
+            </p>
             <h2 className="text-3xl font-black uppercase tracking-tighter leading-none mt-0.5">
               ALL-TIME
             </h2>
@@ -72,9 +76,13 @@ export const SimpleDashboardScreen: React.FC = () => {
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] font-black uppercase tracking-widest opacity-60">MODE</p>
+            <p className="text-[10px] font-black uppercase tracking-widest opacity-60">
+              MODE
+            </p>
             <button
-              onClick={() => setViewMode(prev => (prev === 'wins' ? 'percentage' : 'wins'))}
+              onClick={() =>
+                setViewMode((prev) => (prev === "wins" ? "percentage" : "wins"))
+              }
               className="mt-1 px-3 py-1.5 font-mono text-xs font-black uppercase tracking-wider border-2 rounded-none transition-all active:scale-95 shadow-md"
               style={{
                 backgroundColor: themeConfig.screenText,
@@ -82,7 +90,7 @@ export const SimpleDashboardScreen: React.FC = () => {
                 borderColor: themeConfig.screenText,
               }}
             >
-              {viewMode === 'wins' ? 'SHOW %' : 'SHOW WINS'}
+              {viewMode === "wins" ? "SHOW %" : "SHOW WINS"}
             </button>
           </div>
         </div>
@@ -120,11 +128,15 @@ export const SimpleDashboardScreen: React.FC = () => {
         {/* Boarding Pass Barcode Strip */}
         <div
           className="p-4 border-b-2 flex items-center justify-between font-mono text-xs"
-          style={{ borderColor: 'currentColor', opacity: 0.9 }}
+          style={{ borderColor: "currentColor", opacity: 0.9 }}
         >
           <div>
-            <span className="font-black uppercase tracking-widest text-[11px]">STANDINGS BOARD</span>
-            <p className="text-[10px] opacity-60 uppercase">SORTED BY {viewMode === 'wins' ? 'TOTAL WINS' : 'WIN PERCENTAGE'}</p>
+            <span className="font-black uppercase tracking-widest text-[11px]">
+              STANDINGS BOARD
+            </span>
+            <p className="text-[10px] opacity-60 uppercase">
+              SORTED BY {viewMode === "wins" ? "TOTAL WINS" : "WIN PERCENTAGE"}
+            </p>
           </div>
           <span className="font-mono text-xs font-black tracking-widest opacity-80">
             |||| ||||| ||||
@@ -132,7 +144,7 @@ export const SimpleDashboardScreen: React.FC = () => {
         </div>
 
         {/* Ranking Rows: Name at Left, Number at Right inside the square box */}
-        <div className="divide-y-2" style={{ borderColor: 'currentColor' }}>
+        <div className="divide-y-2" style={{ borderColor: "currentColor" }}>
           {sortedList.length === 0 ? (
             <div className="p-8 text-center text-xs font-mono opacity-60">
               NO APPROVED SESSIONS RECORDED YET.
@@ -145,7 +157,9 @@ export const SimpleDashboardScreen: React.FC = () => {
                   key={player.user_id}
                   className="flex items-center justify-between p-4 px-5 transition-colors"
                   style={{
-                    backgroundColor: isCurrentUser ? 'rgba(128, 128, 128, 0.15)' : 'transparent',
+                    backgroundColor: isCurrentUser
+                      ? "rgba(128, 128, 128, 0.15)"
+                      : "transparent",
                   }}
                 >
                   {/* Left: Position & Name */}
@@ -160,7 +174,7 @@ export const SimpleDashboardScreen: React.FC = () => {
                       {isCurrentUser && (
                         <span
                           className="text-[9px] font-black uppercase font-mono px-1 py-0.5 border"
-                          style={{ borderColor: 'currentColor' }}
+                          style={{ borderColor: "currentColor" }}
                         >
                           YOU
                         </span>
@@ -170,10 +184,12 @@ export const SimpleDashboardScreen: React.FC = () => {
 
                   {/* Right: Big Bold Number */}
                   <div className="text-right">
-                    {viewMode === 'wins' ? (
+                    {viewMode === "wins" ? (
                       <span className="text-2xl font-black font-mono tracking-tighter">
                         {player.total_wins}
-                        <span className="text-[11px] font-bold opacity-60 ml-1 uppercase">W</span>
+                        <span className="text-[11px] font-bold opacity-60 ml-1 uppercase">
+                          W
+                        </span>
                       </span>
                     ) : (
                       <span className="text-2xl font-black font-mono tracking-tighter">

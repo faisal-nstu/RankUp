@@ -8,37 +8,51 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#0d0f18', // Deep dark charcoal
-        card: {
-          DEFAULT: '#141824',
-          foreground: '#f1f5f9',
-          border: '#23293d',
-        },
-        primary: {
-          DEFAULT: 'var(--color-primary, #f59e0b)',
-          hover: 'var(--color-primary-hover, #d97706)',
-          light: 'var(--color-primary-light, #fbbf24)',
-          foreground: 'var(--color-primary-foreground, #0d0f18)',
-        },
+        // Core Palette
+        primary: '#F7B52B',          // Golden Yellow
+        'deep-black': '#080808',     // Deep Black
+        'warm-cream': '#F4E9D0',     // Warm Cream
+        'muted-gold': '#D99B1D',     // Secondary Muted Gold
         surface: {
-          50: '#f8fafc',
-          100: '#1e2438',
-          200: '#161a29',
-          300: '#10131e',
-          400: '#0b0d14',
+          dark: '#111111',
+          black: '#080808',
+          yellow: '#F7B52B',
+          cream: '#F4E9D0',
         },
         status: {
           approved: '#10b981',
-          pending: '#f59e0b',
+          pending: '#D99B1D',
           rejected: '#ef4444',
         }
       },
-      boxShadow: {
-        'bold': '0 8px 30px var(--theme-glow, rgba(245, 158, 11, 0.25))',
-      },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Space Grotesk"', 'Archivo', 'system-ui', 'sans-serif'],
+        display: ['Archivo', '"Space Grotesk"', 'sans-serif'],
+        mono: ['"Space Grotesk"', 'monospace'],
       },
+      letterSpacing: {
+        tighter: '-0.05em',
+        tight: '-0.025em',
+        normal: '0',
+        wide: '0.05em',
+        wider: '0.1em',
+        widest: '0.2em',
+        mega: '0.3em',
+      },
+      backgroundImage: {
+        'halftone': 'radial-gradient(circle, rgba(0, 0, 0, 0.12) 1.2px, transparent 1.2px)',
+        'halftone-dark': 'radial-gradient(circle, rgba(247, 181, 43, 0.12) 1.2px, transparent 1.2px)',
+      },
+      backgroundSize: {
+        'halftone': '12px 12px',
+        'halftone-sm': '8px 8px',
+      },
+      boxShadow: {
+        'brutal': '4px 4px 0px 0px #080808',
+        'brutal-sm': '2px 2px 0px 0px #080808',
+        'brutal-lg': '6px 6px 0px 0px #080808',
+        'brutal-yellow': '4px 4px 0px 0px #F7B52B',
+      }
     },
   },
   plugins: [],
