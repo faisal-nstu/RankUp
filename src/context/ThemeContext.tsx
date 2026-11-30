@@ -1,68 +1,68 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-export type ThemeOption = 'violet' | 'green' | 'red' | 'yellow' | 'white';
+export type ThemeOption = 'yellow' | 'green' | 'red' | 'white';
 
 export interface ThemeConfig {
   id: ThemeOption;
   name: string;
   badge: string;
-  primary: string;
-  primaryHover: string;
-  primaryLight: string;
-  accentText: string;
-  glow: string;
+  bg: string;              // Main app canvas background (bold color or white)
+  surface: string;         // Slightly adjusted tint for input areas/cards
+  text: string;            // Primary typography (pitch black or very dark)
+  textMuted: string;       // Secondary typography
+  border: string;          // Thin high-contrast black border
+  blackCardBg: string;     // Pitch black card/ticket (#000000 or #0a0a0a)
+  blackCardText: string;   // White text inside pitch black cards
 }
 
 export const THEMES: Record<ThemeOption, ThemeConfig> = {
-  violet: {
-    id: 'violet',
-    name: 'Electric Violet',
-    badge: 'bg-violet-500',
-    primary: '#8b5cf6',
-    primaryHover: '#7c3aed',
-    primaryLight: '#a78bfa',
-    accentText: 'text-violet-400',
-    glow: 'rgba(139, 92, 246, 0.35)',
+  yellow: {
+    id: 'yellow',
+    name: 'Bold Taxi Yellow',
+    badge: 'bg-[#fab826]',
+    bg: '#fab826',             // Warm bold vibrant yellow from the screenshot
+    surface: '#eeb020',
+    text: '#000000',
+    textMuted: '#3d2e05',
+    border: '#000000',
+    blackCardBg: '#050505',
+    blackCardText: '#ffffff',
   },
   green: {
     id: 'green',
-    name: 'Bold Emerald',
-    badge: 'bg-emerald-500',
-    primary: '#10b981',
-    primaryHover: '#059669',
-    primaryLight: '#34d399',
-    accentText: 'text-emerald-400',
-    glow: 'rgba(16, 185, 129, 0.35)',
+    name: 'Bold Acid Green',
+    badge: 'bg-[#22c55e]',
+    bg: '#22c55e',             // High-voltage bold emerald/acid green
+    surface: '#1ca850',
+    text: '#000000',
+    textMuted: '#063816',
+    border: '#000000',
+    blackCardBg: '#050505',
+    blackCardText: '#ffffff',
   },
   red: {
     id: 'red',
-    name: 'Vibrant Red',
-    badge: 'bg-red-500',
-    primary: '#ef4444',
-    primaryHover: '#dc2626',
-    primaryLight: '#f87171',
-    accentText: 'text-red-400',
-    glow: 'rgba(239, 68, 68, 0.35)',
-  },
-  yellow: {
-    id: 'yellow',
-    name: 'Cyber Yellow',
-    badge: 'bg-amber-400',
-    primary: '#f59e0b',
-    primaryHover: '#d97706',
-    primaryLight: '#fbbf24',
-    accentText: 'text-amber-400',
-    glow: 'rgba(245, 158, 11, 0.35)',
+    name: 'Bold Crimson Red',
+    badge: 'bg-[#ff3b30]',
+    bg: '#ff3b30',             // High-energy bold red
+    surface: '#e03228',
+    text: '#000000',
+    textMuted: '#420b08',
+    border: '#000000',
+    blackCardBg: '#050505',
+    blackCardText: '#ffffff',
   },
   white: {
     id: 'white',
-    name: 'Clean Monochrome',
-    badge: 'bg-white',
-    primary: '#ffffff',
-    primaryHover: '#e2e8f0',
-    primaryLight: '#f8fafc',
-    accentText: 'text-white',
-    glow: 'rgba(255, 255, 255, 0.25)',
+    name: 'Stark High-Contrast White',
+    badge: 'bg-[#f4f4f5]',
+    bg: '#f4f4f6',             // Clean stark minimal white/light grey canvas
+    surface: '#e4e4e7',
+    text: '#000000',
+    textMuted: '#52525b',
+    border: '#000000',
+    blackCardBg: '#000000',
+    blackCardText: '#ffffff',
   },
 };
 
@@ -73,12 +73,12 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
-const THEME_STORAGE_KEY = 'uno_league_theme_v1';
+const THEME_STORAGE_KEY = 'uno_league_theme_bold_v2';
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeOption>(() => {
     const saved = localStorage.getItem(THEME_STORAGE_KEY) as ThemeOption;
-    return (saved && THEMES[saved]) ? saved : 'yellow'; // default to bold energetic yellow or violet
+    return (saved && THEMES[saved]) ? saved : 'yellow';
   });
 
   const setTheme = (t: ThemeOption) => {
@@ -90,15 +90,14 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const applyCssVariables = (t: ThemeOption) => {
     const config = THEMES[t];
     const root = document.documentElement;
-    root.style.setProperty('--color-primary', config.primary);
-    root.style.setProperty('--color-primary-hover', config.primaryHover);
-    root.style.setProperty('--color-primary-light', config.primaryLight);
-    root.style.setProperty('--theme-glow', config.glow);
-    // Button text color for white / bright yellow vs darker accents
-    root.style.setProperty(
-      '--color-primary-foreground',
-      t === 'white' || t === 'yellow' ? '#0d0f18' : '#ffffff'
-    );
+    root.style.setProperty('--app-bg', config.bg);
+    root.style.setProperty('--app-surface', config.surface);
+    root.style.setProperty('--app-text', config.text);
+    root.style.setProperty('--app-text-muted', config.textMuted);
+    root.style.setProperty('--app-border', config.border);
+    root.style.setProperty('--card-black', config.blackCardBg);
+    root.style.setProperty('--card-black-text', config.blackCardText);
+    document.body.style.backgroundColor = config.bg;
   };
 
   useEffect(() => {

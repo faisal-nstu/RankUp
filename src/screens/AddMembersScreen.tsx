@@ -3,14 +3,12 @@ import {
   Users, 
   Copy, 
   Check, 
-  UserPlus, 
   Share2, 
   LogIn,
   Plus
 } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
-import { formatDate } from '../lib/utils';
 
 export const AddMembersScreen: React.FC = () => {
   const { user } = useAuth();
@@ -29,7 +27,7 @@ export const AddMembersScreen: React.FC = () => {
   const copyInviteLink = () => {
     navigator.clipboard.writeText(inviteLink);
     setCopied(true);
-    setSuccessMsg('Invite link copied to clipboard! Share it with your friends.');
+    setSuccessMsg('Invite link copied! Share it with your friends.');
     setTimeout(() => {
       setCopied(false);
       setSuccessMsg(null);
@@ -43,7 +41,7 @@ export const AddMembersScreen: React.FC = () => {
     setSuccessMsg(null);
     try {
       await joinGroup(inviteCodeInput.trim());
-      setSuccessMsg('Successfully joined the group!');
+      setSuccessMsg('Joined group!');
       setInviteCodeInput('');
     } catch (err: any) {
       setErrorMsg(err.message || 'Invalid invite code or already a member.');
@@ -57,7 +55,7 @@ export const AddMembersScreen: React.FC = () => {
     setSuccessMsg(null);
     try {
       await createGroup(newGroupName.trim(), '');
-      setSuccessMsg(`Created new group "${newGroupName.trim()}"!`);
+      setSuccessMsg(`Created "${newGroupName.trim()}"!`);
       setNewGroupName('');
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to create group.');
@@ -65,59 +63,58 @@ export const AddMembersScreen: React.FC = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto space-y-5 animate-fadeIn">
+    <div className="max-w-md mx-auto space-y-4 animate-fadeIn">
       <div>
-        <h1 className="text-xl font-black text-white flex items-center gap-2">
-          <Users className="w-5 h-5 text-primary" />
-          Add Members & Groups
+        <h1 className="text-2xl font-black text-black uppercase tracking-tight flex items-center gap-2">
+          <Users className="w-6 h-6 text-black" />
+          Add Members
         </h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Invite friends using a shareable link or join via an invitation code.
+        <p className="text-xs font-semibold text-black/70 mt-0.5">
+          Invite friends via link or join with an invitation code.
         </p>
       </div>
 
       {errorMsg && (
-        <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs">
+        <div className="p-3 bg-black text-white rounded-2xl text-xs border-2 border-black">
           {errorMsg}
         </div>
       )}
 
       {successMsg && (
-        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-xs flex items-center gap-2">
-          <Check className="w-4 h-4 flex-shrink-0" />
+        <div className="p-3 bg-black text-white rounded-2xl text-xs flex items-center gap-2 border-2 border-black">
+          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {/* Shareable Invite Card */}
       {activeGroup && (
-        <div className="bg-card border border-card-border p-5 rounded-2xl shadow-xl space-y-4">
+        <div className="bg-black text-white p-5 rounded-[28px] shadow-2xl space-y-3.5 border-2 border-black">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-              <Share2 className="w-3.5 h-3.5 text-primary" /> Invite Friends to "{activeGroup.name}"
+            <span className="text-[11px] font-black uppercase tracking-wider text-white/70 flex items-center gap-1.5">
+              <Share2 className="w-3.5 h-3.5" /> Shareable Invite Link
             </span>
           </div>
 
-          <p className="text-xs text-slate-400">
-            Send this link to your friends. When they open it and sign in with Google, they'll immediately join your UNO league.
+          <p className="text-xs text-white/80 font-medium leading-relaxed">
+            Send this link to your friends. When they open it, they'll immediately join your UNO league.
           </p>
 
           <div className="flex items-center gap-2">
-            <div className="flex-1 bg-surface-100 border border-card-border rounded-xl px-3 py-2 text-xs font-mono text-purple-300 truncate">
+            <div className="flex-1 bg-white/10 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white truncate">
               {inviteLink}
             </div>
             <button
               onClick={copyInviteLink}
-              className="px-3.5 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shrink-0"
+              className="px-4 py-2 bg-white text-black text-xs font-black rounded-xl transition active:scale-95 shrink-0"
             >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
+              {copied ? 'Copied' : 'Copy'}
             </button>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-400 pt-1">
-            <span>Invite Code:</span>
-            <strong className="font-mono text-white bg-surface-100 px-2 py-0.5 rounded border border-card-border">
+          <div className="flex items-center gap-2 text-xs text-white/70 pt-1">
+            <span>Direct Code:</span>
+            <strong className="font-mono text-white bg-white/15 px-2 py-0.5 rounded">
               {activeGroup.invite_code}
             </strong>
           </div>
@@ -126,28 +123,28 @@ export const AddMembersScreen: React.FC = () => {
 
       {/* Current Members List */}
       {activeGroup && (
-        <div className="bg-card border border-card-border rounded-2xl overflow-hidden shadow-xl">
-          <div className="p-3.5 border-b border-card-border flex items-center justify-between">
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+        <div className="bg-black text-white rounded-[28px] overflow-hidden shadow-2xl border-2 border-black">
+          <div className="p-4 border-b border-white/15 flex items-center justify-between">
+            <h3 className="text-xs font-black uppercase tracking-wider text-white">
               Group Members ({members.length})
             </h3>
           </div>
-          <div className="divide-y divide-card-border max-h-60 overflow-y-auto">
+          <div className="divide-y divide-white/10 max-h-56 overflow-y-auto">
             {members.map(member => (
-              <div key={member.id} className="p-3 flex items-center justify-between hover:bg-surface-100/30 transition">
-                <div className="flex items-center gap-2.5">
+              <div key={member.id} className="p-3.5 px-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
                   <img
                     src={member.profile?.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${member.user_id}`}
                     alt={member.profile?.display_name}
-                    className="w-7 h-7 rounded-full bg-surface-200"
+                    className="w-8 h-8 rounded-full border border-white/30 bg-white"
                   />
-                  <span className="text-xs font-semibold text-slate-200">
+                  <span className="text-sm font-bold text-white">
                     {member.profile?.display_name || 'Member'}
                     {member.user_id === user?.id && ' (You)'}
                   </span>
                 </div>
                 {member.role === 'admin' && (
-                  <span className="text-[10px] font-bold text-amber-400 bg-amber-400/10 px-1.5 py-0.2 rounded">
+                  <span className="text-[10px] font-black uppercase bg-white text-black px-2 py-0.5 rounded-full">
                     Admin
                   </span>
                 )}
@@ -158,21 +155,21 @@ export const AddMembersScreen: React.FC = () => {
       )}
 
       {/* Join Another Group via Code */}
-      <div className="bg-card border border-card-border p-5 rounded-2xl shadow-xl space-y-3">
-        <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-          <LogIn className="w-3.5 h-3.5 text-primary" /> Join Group with Code
+      <div className="bg-black text-white p-5 rounded-[28px] shadow-2xl space-y-3 border-2 border-black">
+        <h3 className="text-xs font-black uppercase tracking-wider text-white/70 flex items-center gap-1.5">
+          <LogIn className="w-3.5 h-3.5" /> Join with Code
         </h3>
         <form onSubmit={handleJoinWithCode} className="flex gap-2">
           <input
             type="text"
-            placeholder="Enter invite code..."
+            placeholder="INVITE CODE..."
             value={inviteCodeInput}
             onChange={(e) => setInviteCodeInput(e.target.value)}
-            className="flex-1 bg-surface-100 border border-card-border rounded-xl px-3 py-2 text-white text-xs uppercase font-mono tracking-wider focus:outline-none focus:border-primary"
+            className="flex-1 bg-white text-black font-black uppercase rounded-xl px-3 py-2 text-xs tracking-wider focus:outline-none"
           />
           <button
             type="submit"
-            className="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-xl transition shrink-0"
+            className="px-4 py-2 bg-white text-black text-xs font-black rounded-xl transition active:scale-95 shrink-0"
           >
             Join
           </button>
@@ -180,21 +177,21 @@ export const AddMembersScreen: React.FC = () => {
       </div>
 
       {/* Create New Group */}
-      <div className="bg-card border border-card-border p-5 rounded-2xl shadow-xl space-y-3">
-        <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-          <Plus className="w-3.5 h-3.5 text-primary" /> Create Another Group
+      <div className="bg-black text-white p-5 rounded-[28px] shadow-2xl space-y-3 border-2 border-black">
+        <h3 className="text-xs font-black uppercase tracking-wider text-white/70 flex items-center gap-1.5">
+          <Plus className="w-3.5 h-3.5" /> Create New Group
         </h3>
         <form onSubmit={handleCreateGroup} className="flex gap-2">
           <input
             type="text"
-            placeholder="New group name..."
+            placeholder="Group name..."
             value={newGroupName}
             onChange={(e) => setNewGroupName(e.target.value)}
-            className="flex-1 bg-surface-100 border border-card-border rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-primary"
+            className="flex-1 bg-white text-black font-bold rounded-xl px-3 py-2 text-xs focus:outline-none"
           />
           <button
             type="submit"
-            className="px-4 py-2 bg-surface-100 hover:bg-surface-200 border border-card-border text-white text-xs font-bold rounded-xl transition shrink-0"
+            className="px-4 py-2 bg-white text-black text-xs font-black rounded-xl transition active:scale-95 shrink-0"
           >
             Create
           </button>
