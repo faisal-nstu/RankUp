@@ -1,20 +1,17 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  CheckSquare, 
-  Clock, 
-  CheckCircle2, 
-  XCircle, 
-  ArrowRight,
-  ShieldCheck
-} from 'lucide-react';
+import { CheckSquare, ArrowRight } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { formatDate } from '../lib/utils';
 
 export const ApprovalCenterScreen: React.FC = () => {
   const { user } = useAuth();
   const { sessions, castVote } = useGroup();
+  const { theme } = useTheme();
+  const isYellow = theme === 'black-yellow';
+
   const [filter, setFilter] = useState<'awaiting_me' | 'all_pending'>('awaiting_me');
   const [votingId, setVotingId] = useState<string | null>(null);
 
@@ -43,62 +40,54 @@ export const ApprovalCenterScreen: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 animate-fadeIn max-w-md mx-auto">
+    <div className="space-y-4 animate-fadeIn max-w-md mx-auto font-mono">
       <div>
-        <h1 className="text-2xl font-black text-black uppercase tracking-tight flex items-center gap-2">
-          <CheckSquare className="w-6 h-6 text-black" />
-          Approval Center
-        </h1>
-        <p className="text-xs font-semibold text-black/70 mt-0.5">
-          Peer review session submissions. Wins require a strict majority (&gt;50%) of participants.
+        <p className={`text-[10px] font-black uppercase font-mono tracking-widest ${isYellow ? 'text-black/60' : 'text-white/60'}`}>
+          PEER VERIFICATION
         </p>
+        <h1 className={`text-3xl font-black uppercase tracking-tighter ${isYellow ? 'text-black' : 'text-white'}`}>
+          APPROVALS
+        </h1>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex gap-2 p-1 bg-black/10 rounded-2xl border border-black/15 text-xs font-black">
+      <div className={`flex border-2 p-1 gap-1 rounded-none ${
+        isYellow ? 'border-black bg-black/10' : 'border-white bg-white/10'
+      }`}>
         <button
           onClick={() => setFilter('awaiting_me')}
-          className={`flex-1 py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+          className={`flex-1 py-2 text-xs font-black uppercase tracking-wider rounded-none transition-all ${
             filter === 'awaiting_me'
-              ? 'bg-black text-white shadow-md'
-              : 'text-black/60 hover:text-black'
+              ? (isYellow ? 'bg-black text-white' : 'bg-white text-black')
+              : 'opacity-60 hover:opacity-100'
           }`}
         >
-          <span>Awaiting My Vote</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white text-black font-black">
-            {sessionsAwaitingMyVote.length}
-          </span>
+          AWAITING ME ({sessionsAwaitingMyVote.length})
         </button>
 
         <button
           onClick={() => setFilter('all_pending')}
-          className={`flex-1 py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+          className={`flex-1 py-2 text-xs font-black uppercase tracking-wider rounded-none transition-all ${
             filter === 'all_pending'
-              ? 'bg-black text-white shadow-md'
-              : 'text-black/60 hover:text-black'
+              ? (isYellow ? 'bg-black text-white' : 'bg-white text-black')
+              : 'opacity-60 hover:opacity-100'
           }`}
         >
-          <span>All Pending</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white text-black font-black">
-            {pendingSessions.length}
-          </span>
+          ALL PENDING ({pendingSessions.length})
         </button>
       </div>
 
-      {/* Session Cards List */}
+      {/* Session Cards */}
       <div className="space-y-3">
         {displayedSessions.length === 0 ? (
-          <div className="bg-black text-white p-8 rounded-[28px] text-center space-y-2 border-2 border-black shadow-2xl">
-            <ShieldCheck className="w-10 h-10 text-white mx-auto" />
-            <h3 className="text-base font-black uppercase">All Caught Up!</h3>
-            <p className="text-xs text-white/70">
-              {filter === 'awaiting_me'
-                ? 'No sessions currently awaiting your vote.'
-                : 'No pending sessions in this group.'}
-            </p>
+          <div className={`p-8 text-center border-2 rounded-none ${
+            isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
+          }`}>
+            <h3 className="text-base font-black uppercase">ALL CAUGHT UP</h3>
+            <p className="text-xs opacity-70 mt-1">NO SESSIONS REQUIRING YOUR REVIEW.</p>
           </div>
         ) : (
-          displayedSessions.map((session) => {
+          displayedSessions.map(session => {
             const participants = session.results || [];
             const eligibleVoters = participants.filter(p => p.user_id !== session.created_by);
             const votes = session.votes || [];
@@ -114,67 +103,72 @@ export const ApprovalCenterScreen: React.FC = () => {
             return (
               <div
                 key={session.id}
-                className="bg-black text-white rounded-[28px] p-5 shadow-2xl space-y-3.5 border-2 border-black"
+                className={`p-5 rounded-none border-2 shadow-2xl space-y-3 ${
+                  isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
+                }`}
               >
-                {/* Header */}
-                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/15">
+                <div className="flex items-center justify-between pb-2 border-b border-current/20">
                   <div>
-                    <span className="text-base font-black text-white">
+                    <span className="text-base font-black uppercase">
                       {formatDate(session.session_date)}
                     </span>
-                    <p className="text-[11px] text-white/60 mt-0.5">
-                      By <strong>{session.creator?.display_name || 'Member'}</strong> • {session.total_matches} matches
+                    <p className="text-[10px] opacity-60 uppercase">
+                      BY {session.creator?.display_name || 'MEMBER'} • {session.total_matches} MATCHES
                     </p>
                   </div>
 
-                  <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-yellow-400 text-black rounded-full">
-                    Pending
+                  <span className={`text-[10px] font-black uppercase px-2 py-0.5 border ${
+                    isYellow ? 'border-white text-white' : 'border-black text-black'
+                  }`}>
+                    PENDING
                   </span>
                 </div>
 
-                {/* Participants and Wins */}
-                <div className="bg-white/10 p-3 rounded-2xl space-y-1">
-                  <div className="grid grid-cols-2 gap-2 text-xs">
+                {/* Score breakdown */}
+                <div className={`p-3 border space-y-1 text-xs ${
+                  isYellow ? 'border-white/20 bg-white/5' : 'border-black/20 bg-black/5'
+                }`}>
+                  <div className="grid grid-cols-2 gap-2">
                     {participants.map(p => (
                       <div key={p.user_id} className="flex justify-between">
-                        <span className="text-white/80 truncate max-w-[90px]">{p.profile?.display_name || 'Player'}:</span>
-                        <span className="font-black text-white">{p.wins}w</span>
+                        <span className="opacity-80 uppercase">{p.profile?.display_name || 'Player'}:</span>
+                        <span className="font-black">{p.wins}W</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                {/* Vote Progress */}
-                <div className="flex items-center justify-between text-xs text-white/70">
-                  <div className="flex items-center gap-3 font-bold">
-                    <span className="text-white">✓ {approvals.length} / {threshold} needed</span>
-                    <span className="text-white/50">✗ {rejections.length}</span>
-                  </div>
-
+                {/* Status tally */}
+                <div className="flex items-center justify-between text-xs font-bold pt-1">
+                  <span>✓ {approvals.length} / {threshold} NEEDED</span>
                   <Link
                     to={`/session/${session.id}`}
-                    className="text-white font-black hover:underline flex items-center gap-1"
+                    className="underline font-black flex items-center gap-1"
                   >
-                    Details <ArrowRight className="w-3 h-3" />
+                    DETAILS <ArrowRight className="w-3 h-3" />
                   </Link>
                 </div>
 
-                {/* Vote Actions */}
+                {/* Voting Actions */}
                 {canVote && (
-                  <div className="pt-2 flex gap-2 border-t border-white/15">
+                  <div className="pt-2 flex gap-2 border-t border-current/20">
                     <button
                       onClick={() => handleQuickVote(session.id, 'reject')}
                       disabled={votingId === session.id}
-                      className="flex-1 py-2.5 bg-white/20 hover:bg-white/30 text-white text-xs font-bold rounded-xl transition"
+                      className={`flex-1 py-3 text-xs font-black uppercase border-2 transition active:scale-95 ${
+                        isYellow ? 'border-white text-white hover:bg-white/10' : 'border-black text-black hover:bg-black/10'
+                      }`}
                     >
-                      Reject
+                      REJECT
                     </button>
                     <button
                       onClick={() => handleQuickVote(session.id, 'approve')}
                       disabled={votingId === session.id}
-                      className="flex-1 py-2.5 bg-white text-black hover:bg-white/90 text-xs font-black rounded-xl transition"
+                      className={`flex-1 py-3 text-xs font-black uppercase border-2 transition active:scale-95 ${
+                        isYellow ? 'bg-white text-black border-white hover:bg-white/90' : 'bg-black text-white border-black hover:bg-black/90'
+                      }`}
                     >
-                      Approve
+                      APPROVE
                     </button>
                   </div>
                 )}

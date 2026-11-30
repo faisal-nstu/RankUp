@@ -1,111 +1,97 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-export type ThemeOption = 'yellow' | 'green' | 'red' | 'white';
+export type ThemeMode = 'black-yellow' | 'white-black';
 
 export interface ThemeConfig {
-  id: ThemeOption;
+  id: ThemeMode;
   name: string;
-  badge: string;
-  bg: string;              // Main app canvas background (bold color or white)
-  surface: string;         // Slightly adjusted tint for input areas/cards
-  text: string;            // Primary typography (pitch black or very dark)
-  textMuted: string;       // Secondary typography
-  border: string;          // Thin high-contrast black border
-  blackCardBg: string;     // Pitch black card/ticket (#000000 or #0a0a0a)
-  blackCardText: string;   // White text inside pitch black cards
+  bg: string;              // Canvas background
+  boxBg: string;           // Square box background
+  boxText: string;         // Text inside the box
+  boxTextMuted: string;    // Muted text inside the box
+  screenText: string;      // Header/screen text outside boxes
+  screenTextMuted: string; // Header/screen text muted
+  border: string;          // Sharp border
+  buttonBg: string;        // Primary button
+  buttonText: string;      // Primary button text
 }
 
-export const THEMES: Record<ThemeOption, ThemeConfig> = {
-  yellow: {
-    id: 'yellow',
-    name: 'Bold Taxi Yellow',
-    badge: 'bg-[#fab826]',
-    bg: '#fab826',             // Warm bold vibrant yellow from the screenshot
-    surface: '#eeb020',
-    text: '#000000',
-    textMuted: '#3d2e05',
+export const THEMES: Record<ThemeMode, ThemeConfig> = {
+  'black-yellow': {
+    id: 'black-yellow',
+    name: 'Black on Yellow (Default)',
+    bg: '#f8b72a',             // Bold warm golden yellow background
+    boxBg: '#000000',          // Pure square black box
+    boxText: '#ffffff',        // Stark white text inside box
+    boxTextMuted: '#9ca3af',
+    screenText: '#000000',     // Pitch black labels on yellow
+    screenTextMuted: '#453303',
     border: '#000000',
-    blackCardBg: '#050505',
-    blackCardText: '#ffffff',
+    buttonBg: '#000000',
+    buttonText: '#ffffff',
   },
-  green: {
-    id: 'green',
-    name: 'Bold Acid Green',
-    badge: 'bg-[#22c55e]',
-    bg: '#22c55e',             // High-voltage bold emerald/acid green
-    surface: '#1ca850',
-    text: '#000000',
-    textMuted: '#063816',
-    border: '#000000',
-    blackCardBg: '#050505',
-    blackCardText: '#ffffff',
-  },
-  red: {
-    id: 'red',
-    name: 'Bold Crimson Red',
-    badge: 'bg-[#ff3b30]',
-    bg: '#ff3b30',             // High-energy bold red
-    surface: '#e03228',
-    text: '#000000',
-    textMuted: '#420b08',
-    border: '#000000',
-    blackCardBg: '#050505',
-    blackCardText: '#ffffff',
-  },
-  white: {
-    id: 'white',
-    name: 'Stark High-Contrast White',
-    badge: 'bg-[#f4f4f5]',
-    bg: '#f4f4f6',             // Clean stark minimal white/light grey canvas
-    surface: '#e4e4e7',
-    text: '#000000',
-    textMuted: '#52525b',
-    border: '#000000',
-    blackCardBg: '#000000',
-    blackCardText: '#ffffff',
+  'white-black': {
+    id: 'white-black',
+    name: 'White on Black (Monochrome)',
+    bg: '#0a0a0a',             // Deep black canvas background
+    boxBg: '#ffffff',          // Pure stark white square box
+    boxText: '#000000',        // Pitch black text inside box
+    boxTextMuted: '#4b5563',
+    screenText: '#ffffff',     // White labels on black
+    screenTextMuted: '#9ca3af',
+    border: '#ffffff',
+    buttonBg: '#ffffff',
+    buttonText: '#000000',
   },
 };
 
 interface ThemeContextType {
-  theme: ThemeOption;
+  theme: ThemeMode;
   themeConfig: ThemeConfig;
-  setTheme: (theme: ThemeOption) => void;
+  setTheme: (theme: ThemeMode) => void;
+  toggleTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
-const THEME_STORAGE_KEY = 'uno_league_theme_bold_v2';
+const THEME_STORAGE_KEY = 'uno_league_theme_mode_v3';
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<ThemeOption>(() => {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY) as ThemeOption;
-    return (saved && THEMES[saved]) ? saved : 'yellow';
+  const [theme, setThemeState] = useState<ThemeMode>(() => {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode;
+    return (saved && THEMES[saved]) ? saved : 'black-yellow';
   });
 
-  const setTheme = (t: ThemeOption) => {
+  const setTheme = (t: ThemeMode) => {
     setThemeState(t);
     localStorage.setItem(THEME_STORAGE_KEY, t);
-    applyCssVariables(t);
+    applyTheme(t);
   };
 
-  const applyCssVariables = (t: ThemeOption) => {
+  const toggleTheme = () => {
+    setTheme(theme === 'black-yellow' ? 'white-black' : 'black-yellow');
+  };
+
+  const applyTheme = (t: ThemeMode) => {
     const config = THEMES[t];
     const root = document.documentElement;
     root.style.setProperty('--app-bg', config.bg);
-    root.style.setProperty('--app-surface', config.surface);
-    root.style.setProperty('--app-text', config.text);
-    root.style.setProperty('--app-text-muted', config.textMuted);
-    root.style.setProperty('--app-border', config.border);
-    root.style.setProperty('--card-black', config.blackCardBg);
-    root.style.setProperty('--card-black-text', config.blackCardText);
+    root.style.setProperty('--box-bg', config.boxBg);
+    root.style.setProperty('--box-text', config.boxText);
+    root.style.setProperty('--box-text-muted', config.boxTextMuted);
+    root.style.setProperty('--screen-text', config.screenText);
+    root.style.setProperty('--screen-text-muted', config.screenTextMuted);
+    root.style.setProperty('--border-color', config.border);
+    root.style.setProperty('--button-bg', config.buttonBg);
+    root.style.setProperty('--button-text', config.buttonText);
     document.body.style.backgroundColor = config.bg;
   };
 
   useEffect(() => {
-    applyCssVariables(theme);
+    applyTheme(theme);
   }, [theme]);
 
   return (
-    <ThemeContext.Provider value={{ theme, themeConfig: THEMES[theme], setTheme }}>
+    <ThemeContext.Provider value={{ theme, themeConfig: THEMES[theme], setTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

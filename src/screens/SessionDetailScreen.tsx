@@ -1,22 +1,17 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { 
-  CheckCircle2, 
-  XCircle, 
-  Clock, 
-  Users, 
-  Vote, 
-  AlertCircle,
-  ChevronLeft
-} from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { formatDate } from '../lib/utils';
 
 export const SessionDetailScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { sessions, castVote } = useGroup();
+  const { theme } = useTheme();
+  const isYellow = theme === 'black-yellow';
 
   const session = sessions.find(s => s.id === id);
   const [isVoting, setIsVoting] = useState(false);
@@ -24,11 +19,14 @@ export const SessionDetailScreen: React.FC = () => {
 
   if (!session) {
     return (
-      <div className="text-center py-12 max-w-sm mx-auto bg-black text-white p-6 rounded-3xl">
-        <AlertCircle className="w-10 h-10 text-white/50 mx-auto mb-2" />
-        <h2 className="text-lg font-black uppercase">Session Not Found</h2>
-        <Link to="/" className="mt-4 px-4 py-2 bg-white text-black font-black rounded-xl text-xs inline-block">
-          Return to Rankings
+      <div className={`text-center py-12 max-w-sm mx-auto p-6 border-2 font-mono ${
+        isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
+      }`}>
+        <h2 className="text-lg font-black uppercase">SESSION NOT FOUND</h2>
+        <Link to="/" className={`mt-4 px-4 py-2 font-black uppercase text-xs inline-block border ${
+          isYellow ? 'bg-white text-black border-white' : 'bg-black text-white border-black'
+        }`}>
+          RETURN
         </Link>
       </div>
     );
@@ -41,7 +39,6 @@ export const SessionDetailScreen: React.FC = () => {
   const votes = session.votes || [];
   const approvals = votes.filter(v => v.vote === 'approve');
   const rejections = votes.filter(v => v.vote === 'reject');
-  const votesRemaining = Math.max(0, totalEligibleCount - (approvals.length + rejections.length));
 
   const isSubmitter = user?.id === session.created_by;
   const isParticipant = participants.some(p => p.user_id === user?.id);
@@ -62,64 +59,64 @@ export const SessionDetailScreen: React.FC = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto space-y-4 animate-fadeIn">
-      <Link to="/approvals" className="inline-flex items-center gap-1.5 text-xs font-black text-black uppercase tracking-wider mb-1">
-        <ChevronLeft className="w-4 h-4" /> Back to Approvals
+    <div className="max-w-md mx-auto space-y-4 animate-fadeIn font-mono">
+      <Link to="/approvals" className={`inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider mb-1 ${
+        isYellow ? 'text-black' : 'text-white'
+      }`}>
+        <ChevronLeft className="w-4 h-4" /> BACK TO APPROVALS
       </Link>
 
-      <div className="bg-black text-white rounded-[28px] p-5 shadow-2xl space-y-4 border-2 border-black">
-        <div className="flex items-center justify-between pb-3 border-b border-white/15">
+      <div className={`p-5 rounded-none border-2 shadow-2xl space-y-4 ${
+        isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
+      }`}>
+        <div className="flex items-center justify-between pb-3 border-b border-current/20">
           <div>
-            <h1 className="text-lg font-black uppercase tracking-tight">
+            <h1 className="text-xl font-black uppercase tracking-tight">
               {formatDate(session.session_date)}
             </h1>
-            <p className="text-xs text-white/60">
-              Submitted by <strong>{session.creator?.display_name || 'Member'}</strong>
+            <p className="text-xs opacity-60 uppercase">
+              SUBMITTED BY {session.creator?.display_name || 'MEMBER'}
             </p>
           </div>
 
-          <span
-            className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${
-              session.status === 'approved'
-                ? 'bg-emerald-400 text-black'
-                : session.status === 'pending'
-                ? 'bg-yellow-400 text-black'
-                : 'bg-red-500 text-white'
-            }`}
-          >
+          <span className={`text-[10px] font-black uppercase px-2 py-0.5 border ${
+            isYellow ? 'border-white text-white' : 'border-black text-black'
+          }`}>
             {session.status}
           </span>
         </div>
 
         {errorMsg && (
-          <div className="p-3 bg-red-500/20 text-red-200 text-xs rounded-xl">
-            {errorMsg}
+          <div className="p-3 bg-red-500/20 text-xs border border-red-500 font-bold">
+            ! {errorMsg}
           </div>
         )}
 
         {/* Results */}
         <div className="space-y-2">
-          <p className="text-[11px] font-black uppercase tracking-wider text-white/70">
-            Participant Wins ({session.total_matches} total matches)
+          <p className="text-[10px] font-black uppercase tracking-wider opacity-60">
+            RESULTS ({session.total_matches} TOTAL MATCHES)
           </p>
-          <div className="space-y-1.5 bg-white/10 p-3.5 rounded-2xl">
+          <div className={`p-3.5 space-y-2 border ${
+            isYellow ? 'border-white/20 bg-white/5' : 'border-black/20 bg-black/5'
+          }`}>
             {participants.map(res => (
               <div key={res.user_id} className="flex justify-between items-center text-sm">
-                <span className="font-bold text-white">
+                <span className="font-bold uppercase">
                   {res.profile?.display_name || 'Player'}
-                  {res.user_id === session.created_by && ' (Submitter)'}
+                  {res.user_id === session.created_by && ' (SUBMITTER)'}
                 </span>
-                <span className="font-black text-base">{res.wins} wins</span>
+                <span className="font-black text-base">{res.wins} WINS</span>
               </div>
             ))}
           </div>
         </div>
 
         {/* Vote Breakdown */}
-        <div className="space-y-2 pt-2 border-t border-white/15">
-          <div className="flex justify-between text-xs font-bold text-white/70">
-            <span>Approvals: <strong className="text-white">{approvals.length}</strong> / {thresholdNeeded} needed</span>
-            <span>Rejections: <strong className="text-white">{rejections.length}</strong></span>
+        <div className="space-y-2 pt-2 border-t border-current/20 text-xs">
+          <div className="flex justify-between font-bold opacity-80">
+            <span>APPROVALS: {approvals.length} / {thresholdNeeded} NEEDED</span>
+            <span>REJECTIONS: {rejections.length}</span>
           </div>
 
           {/* Voting Action */}
@@ -130,29 +127,33 @@ export const SessionDetailScreen: React.FC = () => {
                   <button
                     onClick={() => handleVote('reject')}
                     disabled={isVoting}
-                    className="flex-1 py-3 bg-white/20 hover:bg-white/30 text-white font-bold rounded-xl text-xs transition"
+                    className={`flex-1 py-3 text-xs font-black uppercase border-2 transition ${
+                      isYellow ? 'border-white text-white' : 'border-black text-black'
+                    }`}
                   >
-                    Reject
+                    REJECT
                   </button>
                   <button
                     onClick={() => handleVote('approve')}
                     disabled={isVoting}
-                    className="flex-1 py-3 bg-white text-black hover:bg-white/90 font-black rounded-xl text-xs transition"
+                    className={`flex-1 py-3 text-xs font-black uppercase border-2 transition ${
+                      isYellow ? 'bg-white text-black border-white' : 'bg-black text-white border-black'
+                    }`}
                   >
-                    Approve
+                    APPROVE
                   </button>
                 </div>
               ) : isSubmitter ? (
-                <p className="text-xs text-white/60 text-center italic">
-                  Submitter cannot approve their own submission.
+                <p className="text-xs opacity-60 text-center italic">
+                  SUBMITTER CANNOT VOTE ON OWN SUBMISSION.
                 </p>
               ) : !isParticipant ? (
-                <p className="text-xs text-white/60 text-center italic">
-                  Only participants in this match can vote.
+                <p className="text-xs opacity-60 text-center italic">
+                  ONLY PARTICIPANTS IN THIS MATCH CAN VOTE.
                 </p>
               ) : myVote ? (
-                <p className="text-xs text-white/80 text-center font-bold">
-                  You voted: <span className="uppercase text-yellow-400">{myVote.vote}</span>
+                <p className="text-xs text-center font-black uppercase">
+                  YOU VOTED: {myVote.vote}
                 </p>
               ) : null}
             </div>

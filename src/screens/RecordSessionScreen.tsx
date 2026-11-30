@@ -1,16 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  PlusCircle, 
-  Trash2, 
-  AlertTriangle, 
-  Check, 
-  HelpCircle,
-  Calendar,
-  Users
-} from 'lucide-react';
+import { PlusCircle, Trash2, Calendar, Users, Check } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 interface ParticipantEntry {
   userId: string;
@@ -21,6 +14,8 @@ export const RecordSessionScreen: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { members, recordSession, checkDuplicate } = useGroup();
+  const { theme } = useTheme();
+  const isYellow = theme === 'black-yellow';
 
   const [sessionDate, setSessionDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [participants, setParticipants] = useState<ParticipantEntry[]>([
@@ -84,7 +79,7 @@ export const RecordSessionScreen: React.FC = () => {
 
     const uniqueIds = new Set(ids);
     if (uniqueIds.size !== ids.length) {
-      setErrorMessage('Duplicate players selected. Each player must appear only once.');
+      setErrorMessage('Duplicate players selected.');
       return false;
     }
 
@@ -124,61 +119,67 @@ export const RecordSessionScreen: React.FC = () => {
 
   return (
     <div className="max-w-md mx-auto space-y-4 animate-fadeIn">
-      {/* Header */}
       <div>
-        <h1 className="text-2xl font-black text-black uppercase tracking-tight">Record Session</h1>
-        <p className="text-xs font-semibold text-black/70">
-          Enter individual match wins for each player. Total matches calculate automatically.
+        <p className={`text-[10px] font-black uppercase font-mono tracking-widest ${isYellow ? 'text-black/60' : 'text-white/60'}`}>
+          GAME NIGHT ENTRY
         </p>
+        <h1 className={`text-3xl font-black uppercase tracking-tighter ${isYellow ? 'text-black' : 'text-white'}`}>
+          LOG SESSION
+        </h1>
       </div>
 
       {errorMessage && (
-        <div className="p-3 bg-black text-white rounded-2xl text-xs flex items-center gap-2 border-2 border-black">
-          <AlertTriangle className="w-4 h-4 flex-shrink-0 text-yellow-400" />
-          <span>{errorMessage}</span>
+        <div className={`p-3 text-xs font-mono font-bold border-2 ${
+          isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
+        }`}>
+          ! {errorMessage}
         </div>
       )}
 
       {duplicateSession && (
-        <div className="p-3.5 bg-black text-white rounded-2xl text-xs flex items-start gap-2.5 border-2 border-black">
-          <AlertTriangle className="w-4 h-4 flex-shrink-0 text-yellow-400 mt-0.5" />
-          <div>
-            <p className="font-black text-yellow-400 uppercase">Duplicate Date Warning</p>
-            <p className="mt-0.5 text-white/80">
-              Another session exists on <strong>{sessionDate}</strong>. Verify you are not re-recording the same match.
-            </p>
-          </div>
+        <div className={`p-3 text-xs font-mono border-2 ${
+          isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
+        }`}>
+          <p className="font-black uppercase">WARNING: DUPLICATE DATE</p>
+          <p className="opacity-80">Another session exists on {sessionDate}. Verify before submitting.</p>
         </div>
       )}
 
-      {/* Main Bold Card Form */}
-      <form onSubmit={handleReviewClick} className="bg-black text-white p-5 rounded-[28px] shadow-2xl space-y-5 border-2 border-black">
+      {/* Main Square Box Form */}
+      <form
+        onSubmit={handleReviewClick}
+        className={`p-5 rounded-none border-2 shadow-2xl space-y-5 ${
+          isYellow ? 'bg-black text-white border-black' : 'bg-white text-black border-white'
+        }`}
+      >
         {/* Date Field */}
         <div>
-          <label className="block text-[11px] font-black uppercase tracking-wider text-white/70 mb-1.5 flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5" /> Session Date
+          <label className="block text-[11px] font-mono font-black uppercase tracking-wider opacity-70 mb-1 flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5" /> Date of Session
           </label>
           <input
             type="date"
             value={sessionDate}
             onChange={(e) => setSessionDate(e.target.value)}
-            className="w-full bg-white text-black font-extrabold rounded-xl px-3.5 py-2.5 text-sm focus:outline-none"
+            className={`w-full font-mono font-black text-sm p-3 border-2 rounded-none focus:outline-none ${
+              isYellow ? 'bg-white text-black border-white' : 'bg-black text-white border-black'
+            }`}
             required
           />
         </div>
 
-        {/* Participating Players & Wins */}
+        {/* Participating Players */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <label className="text-[11px] font-black uppercase tracking-wider text-white/70 flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5" /> Players & Match Wins ({participants.length})
+            <label className="text-[11px] font-mono font-black uppercase tracking-wider opacity-70 flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5" /> Players & Wins
             </label>
             <button
               type="button"
               onClick={addParticipant}
-              className="text-xs text-yellow-400 hover:text-white font-black flex items-center gap-1 transition"
+              className="text-xs font-mono font-black uppercase underline flex items-center gap-1"
             >
-              <PlusCircle className="w-3.5 h-3.5" /> Add Player
+              <PlusCircle className="w-3.5 h-3.5" /> + ADD
             </button>
           </div>
 
@@ -186,13 +187,17 @@ export const RecordSessionScreen: React.FC = () => {
             {participants.map((entry, idx) => (
               <div
                 key={idx}
-                className="flex items-center gap-2 p-2.5 bg-white/10 rounded-2xl border border-white/10"
+                className={`flex items-center gap-2 p-2 border ${
+                  isYellow ? 'border-white/20' : 'border-black/20'
+                }`}
               >
                 <div className="flex-1">
                   <select
                     value={entry.userId}
                     onChange={(e) => updateParticipantUser(idx, e.target.value)}
-                    className="w-full bg-black text-white font-bold rounded-xl px-3 py-2 text-xs border border-white/20 focus:outline-none"
+                    className={`w-full font-mono text-xs font-bold p-2 border rounded-none focus:outline-none ${
+                      isYellow ? 'bg-black text-white border-white/40' : 'bg-white text-black border-black/40'
+                    }`}
                   >
                     <option value="" disabled>Select Player...</option>
                     {members.map(m => (
@@ -204,22 +209,24 @@ export const RecordSessionScreen: React.FC = () => {
                 </div>
 
                 <div className="w-24">
-                  <div className="flex items-center bg-black border border-white/20 rounded-xl px-2 py-1.5">
+                  <div className={`flex items-center border px-2 py-1 ${
+                    isYellow ? 'border-white/40 bg-black' : 'border-black/40 bg-white'
+                  }`}>
                     <input
                       type="number"
                       min="0"
                       value={entry.wins}
                       onChange={(e) => updateParticipantWins(idx, parseInt(e.target.value) || 0)}
-                      className="w-full bg-transparent text-white text-center font-black text-sm focus:outline-none"
+                      className="w-full bg-transparent text-center font-mono font-black text-sm focus:outline-none"
                     />
-                    <span className="text-[10px] text-white/50 uppercase font-bold pr-1">w</span>
+                    <span className="text-[10px] font-mono opacity-60 font-bold uppercase pr-1">W</span>
                   </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => removeParticipant(idx)}
-                  className="p-1.5 text-white/50 hover:text-red-400 rounded-lg transition"
+                  className="p-1.5 opacity-60 hover:opacity-100"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -228,48 +235,50 @@ export const RecordSessionScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Auto Computed Total Matches */}
-        <div className="p-3.5 bg-white/10 rounded-2xl border border-white/10 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <HelpCircle className="w-4 h-4 text-white/60" />
-            <span className="text-xs font-bold text-white/80">Total Matches Played:</span>
-          </div>
-          <span className="text-xl font-black text-white">{totalMatches} matches</span>
+        {/* Calculated Matches */}
+        <div className={`p-3 border font-mono flex items-center justify-between ${
+          isYellow ? 'border-white/20 bg-white/5' : 'border-black/20 bg-black/5'
+        }`}>
+          <span className="text-xs uppercase font-bold opacity-70">TOTAL MATCHES:</span>
+          <span className="text-xl font-black">{totalMatches}</span>
         </div>
 
-        {/* Submit Button */}
         <button
           type="submit"
-          className="w-full py-3.5 bg-white text-black hover:bg-white/90 font-black rounded-2xl shadow-xl transition-all flex items-center justify-center gap-2 uppercase tracking-wider text-sm active:scale-95"
+          className={`w-full py-4 font-mono font-black uppercase tracking-widest text-sm rounded-none border-2 transition-all transform active:scale-95 ${
+            isYellow
+              ? 'bg-white text-black border-white hover:bg-white/90'
+              : 'bg-black text-white border-black hover:bg-black/90'
+          }`}
         >
-          <span>Review Submission</span>
+          REVIEW SUBMISSION
         </button>
       </form>
 
-      {/* Review Modal Dialog */}
+      {/* Review Dialog */}
       {isReviewOpen && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-black text-white border-2 border-black p-6 rounded-3xl max-w-sm w-full space-y-4 shadow-2xl animate-scaleIn">
-            <h2 className="text-lg font-black uppercase">Review Session</h2>
-            <p className="text-xs text-white/70">
-              Session will be submitted with status <strong>Pending</strong>. A strict &gt;50% majority of participants must approve it.
-            </p>
-
-            <div className="bg-white/10 p-4 rounded-2xl space-y-2 text-xs">
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+          <div className={`p-6 rounded-none max-w-sm w-full space-y-4 border-2 shadow-2xl ${
+            isYellow ? 'bg-black text-white border-white' : 'bg-white text-black border-black'
+          }`}>
+            <h2 className="text-lg font-black uppercase font-mono tracking-tight">CONFIRM DETAILS</h2>
+            <div className={`p-3 font-mono text-xs space-y-1.5 border ${
+              isYellow ? 'border-white/20' : 'border-black/20'
+            }`}>
               <div className="flex justify-between">
-                <span className="text-white/60">Date:</span>
+                <span className="opacity-70">DATE:</span>
                 <span className="font-bold">{sessionDate}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-white/60">Total Matches:</span>
-                <span className="font-black text-base">{totalMatches}</span>
+                <span className="opacity-70">TOTAL MATCHES:</span>
+                <span className="font-black">{totalMatches}</span>
               </div>
-              <div className="pt-2 border-t border-white/10 mt-2 space-y-1">
+              <div className="pt-2 border-t border-current/20 space-y-1">
                 {participants.map(p => {
                   const prof = members.find(m => m.user_id === p.userId)?.profile;
                   return (
                     <div key={p.userId} className="flex justify-between">
-                      <span className="text-white/80">{prof?.display_name || 'Player'}:</span>
+                      <span className="opacity-80">{prof?.display_name || 'Player'}:</span>
                       <span className="font-black">{p.wins} wins</span>
                     </div>
                   );
@@ -277,25 +286,25 @@ export const RecordSessionScreen: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex gap-2 font-mono">
               <button
                 type="button"
                 onClick={() => setIsReviewOpen(false)}
-                className="flex-1 py-3 bg-white/20 hover:bg-white/30 text-white font-bold rounded-xl text-xs transition"
+                className={`flex-1 py-3 text-xs font-black uppercase border ${
+                  isYellow ? 'border-white text-white' : 'border-black text-black'
+                }`}
               >
-                Back
+                BACK
               </button>
               <button
                 type="button"
                 onClick={handleFinalSubmit}
                 disabled={isSubmitting}
-                className="flex-1 py-3 bg-white text-black hover:bg-white/90 font-black rounded-xl text-xs transition flex items-center justify-center gap-1.5"
+                className={`flex-1 py-3 text-xs font-black uppercase border-2 flex items-center justify-center gap-1 ${
+                  isYellow ? 'bg-white text-black border-white' : 'bg-black text-white border-black'
+                }`}
               >
-                {isSubmitting ? 'Submitting...' : (
-                  <>
-                    <Check className="w-4 h-4" /> Confirm
-                  </>
-                )}
+                {isSubmitting ? 'SAVING...' : 'CONFIRM'}
               </button>
             </div>
           </div>

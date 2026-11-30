@@ -2,13 +2,17 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { Trophy, PlusCircle, CheckSquare, Users } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
+import { useTheme } from '../context/ThemeContext';
 
 export const SimpleBottomNav: React.FC = () => {
   const { myPendingVoteCount, pendingSessionsCount } = useGroup();
+  const { theme } = useTheme();
+
+  const isYellow = theme === 'black-yellow';
 
   const navItems = [
     { to: '/', label: 'Rankings', icon: Trophy },
-    { to: '/record', label: 'Log Wins', icon: PlusCircle },
+    { to: '/record', label: 'Log', icon: PlusCircle },
     { 
       to: '/approvals', 
       label: 'Approvals', 
@@ -19,26 +23,38 @@ export const SimpleBottomNav: React.FC = () => {
   ];
 
   return (
-    <nav className="fixed bottom-3 left-4 right-4 bg-black text-white px-4 py-2.5 z-50 flex items-center justify-around max-w-sm mx-auto rounded-full shadow-2xl border-2 border-black">
+    <nav
+      className={`fixed bottom-0 left-0 right-0 border-t-2 z-50 flex items-center justify-around py-2.5 max-w-md mx-auto transition-colors ${
+        isYellow
+          ? 'bg-black text-white border-black'
+          : 'bg-white text-black border-white'
+      }`}
+    >
       {navItems.map(item => (
         <NavLink
           key={item.to}
           to={item.to}
           className={({ isActive }) =>
-            `flex flex-col items-center justify-center relative py-1 px-3 rounded-full text-xs font-black transition-all ${
-              isActive ? 'text-yellow-400 scale-110' : 'text-white/60 hover:text-white'
+            `flex flex-col items-center justify-center relative py-1 px-3 text-[11px] font-black uppercase font-mono tracking-wider transition-all ${
+              isActive
+                ? (isYellow ? 'text-[#f8b72a] font-black' : 'text-black underline font-black')
+                : (isYellow ? 'text-white/60 hover:text-white' : 'text-black/60 hover:text-black')
             }`
           }
         >
           <div className="relative">
-            <item.icon className="w-5 h-5 mb-0.5" />
+            <item.icon className="w-4 h-4 mb-0.5" />
             {item.badge !== undefined && (
-              <span className="absolute -top-1.5 -right-2.5 text-black bg-yellow-400 text-[10px] font-black px-1.5 py-0.2 rounded-full ring-2 ring-black">
+              <span className={`absolute -top-1.5 -right-3 text-[9px] font-black font-mono px-1 border leading-none ${
+                isYellow
+                  ? 'bg-[#f8b72a] text-black border-black'
+                  : 'bg-black text-white border-white'
+              }`}>
                 {item.badge}
               </span>
             )}
           </div>
-          <span className="tracking-tight text-[10px] uppercase font-bold">{item.label}</span>
+          <span>{item.label}</span>
         </NavLink>
       ))}
     </nav>

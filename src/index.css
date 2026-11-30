@@ -4,34 +4,33 @@
 
 @layer base {
   :root {
-    --app-bg: #fab826;
-    --app-surface: #eeb020;
-    --app-text: #000000;
-    --app-text-muted: #3d2e05;
-    --app-border: #000000;
-    --card-black: #050505;
-    --card-black-text: #ffffff;
+    --app-bg: #f8b72a;
+    --box-bg: #000000;
+    --box-text: #ffffff;
+    --box-text-muted: #9ca3af;
+    --screen-text: #000000;
+    --screen-text-muted: #453303;
+    --border-color: #000000;
+    --button-bg: #000000;
+    --button-text: #ffffff;
   }
 
   body {
     background-color: var(--app-bg);
-    color: var(--app-text);
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: var(--screen-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
+    margin: 0;
+    padding: 0;
   }
 }
 
 /* Custom scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
 }
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.25);
-  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.2;
 }
