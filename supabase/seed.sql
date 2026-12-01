@@ -2,7 +2,7 @@
 -- UNO LEAGUE: SEED DATA & TEST SCENARIO
 -- ==============================================================================
 -- This script creates a sample group "Friday Night UNO Club" with 4 players:
--- Faisal, Rahim, Sakib, and Tanvir, plus sample approved and pending sessions.
+-- Alex, Rahim, Sakib, and Tanvir, plus sample approved and pending sessions.
 -- Note: In production Supabase, UUIDs correspond to real auth.users records.
 
 DO $$
@@ -17,7 +17,7 @@ BEGIN
   -- Insert mock profiles (for testing without live OAuth)
   INSERT INTO public.profiles (id, email, display_name, avatar_url)
   VALUES 
-    (v_u1, 'faisal@example.com', 'Faisal', 'https://api.dicebear.com/7.x/bottts/svg?seed=Faisal'),
+    (v_u1, 'alex@example.com', 'Alex', 'https://api.dicebear.com/7.x/bottts/svg?seed=Alex'),
     (v_u2, 'rahim@example.com', 'Rahim', 'https://api.dicebear.com/7.x/bottts/svg?seed=Rahim'),
     (v_u3, 'sakib@example.com', 'Sakib', 'https://api.dicebear.com/7.x/bottts/svg?seed=Sakib'),
     (v_u4, 'tanvir@example.com', 'Tanvir', 'https://api.dicebear.com/7.x/bottts/svg?seed=Tanvir')

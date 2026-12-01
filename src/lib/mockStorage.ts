@@ -14,10 +14,10 @@ const STORAGE_KEY = 'uno_league_local_state_v2';
 
 const INITIAL_PROFILES: Profile[] = [
   {
-    id: 'u-faisal',
-    email: 'faisal@unoleague.local',
-    display_name: 'Faisal',
-    avatar_url: 'https://api.dicebear.com/7.x/bottts/svg?seed=Faisal',
+    id: 'u-alex',
+    email: 'alex@unoleague.local',
+    display_name: 'Alex',
+    avatar_url: 'https://api.dicebear.com/7.x/bottts/svg?seed=Alex',
     created_at: new Date(Date.now() - 30 * 86400000).toISOString(),
     updated_at: new Date().toISOString(),
   },
@@ -51,19 +51,19 @@ const INITIAL_GAMES: Game[] = [
   {
     id: 'game-uno',
     name: 'UNO',
-    created_by: 'u-faisal',
+    created_by: 'u-alex',
     created_at: new Date(Date.now() - 30 * 86400000).toISOString(),
   },
   {
     id: 'game-dart',
     name: 'DART',
-    created_by: 'u-faisal',
+    created_by: 'u-alex',
     created_at: new Date(Date.now() - 25 * 86400000).toISOString(),
   },
   {
     id: 'game-29',
     name: '29',
-    created_by: 'u-faisal',
+    created_by: 'u-alex',
     created_at: new Date(Date.now() - 20 * 86400000).toISOString(),
   },
 ];
@@ -76,7 +76,7 @@ const INITIAL_SESSIONS: Session[] = [
     id: S1_ID,
     game_id: 'game-uno',
     session_date: '2026-11-24',
-    created_by: 'u-faisal',
+    created_by: 'u-alex',
     total_matches: 11,
     status: 'approved',
     rejection_reason: null,
@@ -87,7 +87,7 @@ const INITIAL_SESSIONS: Session[] = [
     id: S2_ID,
     game_id: 'game-uno',
     session_date: '2026-11-30',
-    created_by: 'u-faisal',
+    created_by: 'u-alex',
     total_matches: 11,
     status: 'pending',
     rejection_reason: null,
@@ -97,12 +97,12 @@ const INITIAL_SESSIONS: Session[] = [
 ];
 
 const INITIAL_RESULTS: SessionResult[] = [
-  { id: 'r1', session_id: S1_ID, user_id: 'u-faisal', wins: 5 },
+  { id: 'r1', session_id: S1_ID, user_id: 'u-alex', wins: 5 },
   { id: 'r2', session_id: S1_ID, user_id: 'u-rahim', wins: 3 },
   { id: 'r3', session_id: S1_ID, user_id: 'u-sakib', wins: 2 },
   { id: 'r4', session_id: S1_ID, user_id: 'u-tanvir', wins: 1 },
 
-  { id: 'r5', session_id: S2_ID, user_id: 'u-faisal', wins: 5 },
+  { id: 'r5', session_id: S2_ID, user_id: 'u-alex', wins: 5 },
   { id: 'r6', session_id: S2_ID, user_id: 'u-rahim', wins: 3 },
   { id: 'r7', session_id: S2_ID, user_id: 'u-sakib', wins: 2 },
   { id: 'r8', session_id: S2_ID, user_id: 'u-tanvir', wins: 1 },
@@ -117,7 +117,7 @@ const INITIAL_AUDIT_LOGS: AuditLog[] = [
     id: 'log-1',
     game_id: 'game-uno',
     session_id: S1_ID,
-    user_id: 'u-faisal',
+    user_id: 'u-alex',
     action: 'session_approved',
     details: { note: 'Historical session approved' },
     created_at: new Date(Date.now() - 6 * 86400000).toISOString(),
@@ -126,7 +126,7 @@ const INITIAL_AUDIT_LOGS: AuditLog[] = [
     id: 'log-2',
     game_id: 'game-uno',
     session_id: S2_ID,
-    user_id: 'u-faisal',
+    user_id: 'u-alex',
     action: 'session_created',
     details: { total_matches: 11, session_date: '2026-11-30' },
     created_at: new Date(Date.now() - 3 * 3600000).toISOString(),

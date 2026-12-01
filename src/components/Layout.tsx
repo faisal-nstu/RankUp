@@ -129,7 +129,7 @@ export const Layout: React.FC = () => {
                   required
                   autoCapitalize="none"
                   autoCorrect="off"
-                  placeholder="e.g. faisal"
+                  placeholder="e.g. alex"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="w-full p-3 border-2 border-deep-black bg-white font-mono text-sm text-deep-black shadow-brutal-sm focus:outline-none"

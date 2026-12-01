@@ -26,7 +26,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const [isMockAuth, setIsMockAuth] = useState(!isSupabaseConfigured);
   const [mockUserId, setMockUserId] = useState<string>(() => {
-    return localStorage.getItem(CURRENT_MOCK_USER_KEY) || 'u-faisal';
+    return localStorage.getItem(CURRENT_MOCK_USER_KEY) || 'u-alex';
   });
 
   useEffect(() => {

@@ -59,7 +59,7 @@ In **Supabase Dashboard ➔ SQL Editor**, run these migration files **in order**
 Follow [`supabase/setup_super_admin.sql`](supabase/setup_super_admin.sql):
 1. **Create Super Admin user**:
    - Go to **Authentication ➔ Users ➔ Add user ➔ Create new user**.
-   - **Email**: `<your-username>@unoleague.local` (e.g., `faisal@unoleague.local`).
+   - **Email**: `<your-username>@unoleague.local` (e.g., `admin@unoleague.local`).
    - **Password**: choose your password.
    - Check **Auto Confirm User** ➔ **Create user**.
 2. **Disable Email Confirmation** (so invited friends can set their password and join immediately):

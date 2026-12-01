@@ -6,7 +6,7 @@
 --
 -- STEP 1: Create the Super Admin in Supabase Auth UI
 --   1. Open Supabase Dashboard -> Authentication -> Users -> "Add user" -> "Create new user"
---   2. Email: <your-username>@unoleague.local   (e.g. faisal@unoleague.local)
+--   2. Email: <your-username>@unoleague.local   (e.g. admin@unoleague.local)
 --   3. Password: <your-password>
 --   4. Check "Auto Confirm User" -> Click "Create user"
 --
@@ -19,8 +19,8 @@
 
 DO $$
 DECLARE
-  v_username TEXT := 'faisal'; -- <--- CHANGE THIS TO YOUR USERNAME
-  v_display_name TEXT := 'Faisal'; -- <--- CHANGE THIS TO YOUR DISPLAY NAME
+  v_username TEXT := 'admin'; -- <--- CHANGE THIS TO YOUR USERNAME
+  v_display_name TEXT := 'Admin'; -- <--- CHANGE THIS TO YOUR DISPLAY NAME
   v_user_id UUID;
 BEGIN
   SELECT id INTO v_user_id
