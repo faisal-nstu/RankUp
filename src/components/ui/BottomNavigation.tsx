@@ -17,7 +17,7 @@ export const BottomNavigation: React.FC = () => {
       badge: myPendingVoteCount > 0 ? myPendingVoteCount : (pendingSessionsCount > 0 ? pendingSessionsCount : undefined),
     },
     { to: '/history', label: 'LOGS', icon: History },
-    { to: '/members', label: 'GROUP', icon: Users },
+    { to: '/members', label: 'PLAYERS', icon: Users },
   ];
 
   return (

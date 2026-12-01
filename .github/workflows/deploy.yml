@@ -1,4 +1,4 @@
-name: Deploy UNO League to GitHub Pages
+name: Deploy RankUp to GitHub Pages
 
 on:
   push:

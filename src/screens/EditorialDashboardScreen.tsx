@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PlusCircle, ArrowRight, Trophy, Clock, CheckSquare } from 'lucide-react';
+import { PlusCircle, CheckSquare, Clock } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
-import { ChampionCard } from '../components/ui/ChampionCard';
-import { LeaderboardRow } from '../components/ui/LeaderboardRow';
 import { StatCard } from '../components/ui/StatCard';
 import { PrimaryButton } from '../components/ui/PrimaryButton';
 import { SecondaryButton } from '../components/ui/SecondaryButton';
@@ -12,148 +10,170 @@ import { formatDate } from '../lib/utils';
 
 export const EditorialDashboardScreen: React.FC = () => {
   const { user } = useAuth();
-  const { activeGroup, leaderboard, sessions, myPendingVoteCount, pendingSessionsCount } = useGroup();
-  
+  const {
+    games,
+    sessions,
+    getLeaderboard,
+    myPendingVoteCount,
+    pendingSessionsCount,
+  } = useGroup();
+
+  const [selectedGameId, setSelectedGameId] = useState<string | 'all'>('all');
   const [viewMode, setViewMode] = useState<'wins' | 'percentage'>('wins');
 
-  if (!activeGroup) {
-    return (
-      <div className="bg-warm-cream border-4 border-deep-black p-8 shadow-brutal-lg text-center max-w-md mx-auto mt-12 space-y-4">
-        <h2 className="font-display font-black text-2xl uppercase tracking-tight text-deep-black">
-          NO GROUP JOINED
-        </h2>
-        <p className="font-mono text-xs uppercase tracking-wider text-deep-black/70">
-          Create or join an official UNO League group to access the all-time leaderboard.
-        </p>
-        <Link to="/members" className="block">
-          <PrimaryButton>JOIN OR CREATE GROUP</PrimaryButton>
-        </Link>
-      </div>
-    );
-  }
+  const currentLeaderboard = getLeaderboard(selectedGameId);
 
-  const approvedSessions = sessions.filter(s => s.status === 'approved');
-  const totalApprovedSessions = approvedSessions.length;
-  const totalMatchesRecorded = approvedSessions.reduce((acc, s) => acc + s.total_matches, 0);
-
-  // Sorting
-  const sortedList = [...leaderboard].sort((a, b) => {
+  const sortedList = [...currentLeaderboard].sort((a, b) => {
     if (viewMode === 'wins') {
-      return b.total_wins - a.total_wins;
+      if (b.total_wins !== a.total_wins) return b.total_wins - a.total_wins;
+      return a.display_name.localeCompare(b.display_name);
     } else {
-      return b.win_rate - a.win_rate;
+      if (b.win_rate !== a.win_rate) return b.win_rate - a.win_rate;
+      return b.total_wins - a.total_wins;
     }
   });
 
-  const champion = sortedList[0];
-  const recentSessions = sessions.slice(0, 3);
+  const approvedSessions = sessions.filter(
+    s => s.status === 'approved' && (selectedGameId === 'all' || s.game_id === selectedGameId)
+  );
+  const totalApprovedSessions = approvedSessions.length;
+  const totalMatchesRecorded = approvedSessions.reduce((acc, s) => acc + s.total_matches, 0);
+  const recentSessions = sessions
+    .filter(s => selectedGameId === 'all' || s.game_id === selectedGameId)
+    .slice(0, 3);
 
   return (
-    <div className="space-y-8 animate-fadeIn">
+    <div className="space-y-6 animate-fadeIn max-w-2xl mx-auto">
       {/* Alert Banner: Pending Votes */}
       {myPendingVoteCount > 0 && (
         <div className="border-4 border-deep-black bg-deep-black text-white p-4 shadow-brutal flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-primary text-deep-black flex items-center justify-center font-black">
+            <div className="w-8 h-8 bg-primary text-deep-black flex items-center justify-center font-black shrink-0">
               <CheckSquare className="w-5 h-5" />
             </div>
             <div>
               <p className="font-display font-black text-sm uppercase tracking-wide text-primary">
-                ACTION REQUIRED: {myPendingVoteCount} SESSION{myPendingVoteCount > 1 ? 'S' : ''} AWAITING YOUR VOTE
+                {myPendingVoteCount} SESSION{myPendingVoteCount > 1 ? 'S' : ''} AWAITING YOUR VOTE
               </p>
               <p className="font-mono text-[11px] text-white/70 uppercase">
-                Peer approval required to update cumulative win totals.
+                Approve or reject to update leaderboard.
               </p>
             </div>
           </div>
           <Link to="/approvals" className="shrink-0">
             <SecondaryButton className="bg-primary text-deep-black border-primary hover:bg-white hover:text-deep-black w-full sm:w-auto">
-              REVIEW NOW →
+              VOTE NOW →
             </SecondaryButton>
           </Link>
         </div>
       )}
 
-      {/* Top Champion Hero Section */}
-      {champion && champion.total_wins > 0 ? (
-        <ChampionCard champion={champion} totalMatches={totalMatchesRecorded} />
-      ) : (
-        <div className="border-4 border-deep-black bg-warm-cream p-6 shadow-brutal text-center font-display font-black">
-          <h2 className="text-2xl uppercase tracking-tight">LEAGUE TABLE OPEN</h2>
-          <p className="font-mono text-xs uppercase tracking-wider text-deep-black/70 mt-1">
-            Log your first session and have peers approve it to crown the league champion!
-          </p>
-        </div>
-      )}
+      {/* Main Leaderboard Box (matching wireframe) */}
+      <section className="border-4 border-deep-black bg-primary p-5 sm:p-6 shadow-brutal-lg space-y-5">
+        {/* Top Row: LEADERBOARD title + # / % Toggle at top right */}
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display font-black text-2xl sm:text-3xl uppercase tracking-tighter text-deep-black">
+            LEADERBOARD
+          </h2>
 
-      {/* League Statistics Blocks */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <StatCard
-          label="APPROVED SESSIONS"
-          value={totalApprovedSessions}
-          subtext="ALL-TIME PLAYED"
-          highlight
-        />
-        <StatCard
-          label="TOTAL MATCHES"
-          value={totalMatchesRecorded}
-          subtext="APPROVED MATCHES"
-        />
-        <StatCard
-          label="TOTAL WINS"
-          value={leaderboard.reduce((a, b) => a + b.total_wins, 0)}
-          subtext="RECORDED WINS"
-        />
-        <StatCard
-          label="PENDING APPROVALS"
-          value={pendingSessionsCount}
-          subtext="AWAITING VOTES"
-        />
-      </div>
-
-      {/* Main Leaderboard Section */}
-      <section className="border-4 border-deep-black bg-warm-cream shadow-brutal-lg overflow-hidden">
-        {/* Table Header Bar */}
-        <div className="p-4 sm:p-5 border-b-4 border-deep-black bg-primary flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-deep-black" />
-              <h2 className="font-display font-black text-2xl uppercase tracking-tighter text-deep-black">
-                ALL-TIME LEADERBOARD
-              </h2>
-            </div>
-            <p className="font-mono text-xs uppercase tracking-widest text-deep-black/70 mt-0.5">
-              CUMULATIVE PEER-APPROVED WINS • {activeGroup.name}
-            </p>
-          </div>
-
-          {/* Toggle View Mode Button */}
-          <div className="flex items-center gap-2">
-            <SecondaryButton
-              onClick={() => setViewMode(prev => (prev === 'wins' ? 'percentage' : 'wins'))}
-              className="bg-deep-black text-white hover:bg-neutral-900 border-deep-black shadow-brutal-sm"
+          {/* Obvious # / % Segmented Toggle */}
+          <button
+            type="button"
+            onClick={() => setViewMode(prev => (prev === 'wins' ? 'percentage' : 'wins'))}
+            aria-label="Toggle between win count (#) and win percentage (%)"
+            title="Click to toggle between # wins and % win rate"
+            className="flex items-center border-2 border-deep-black bg-deep-black p-0.5 shadow-brutal-sm cursor-pointer select-none active:translate-y-0.5 transition-all"
+          >
+            <span
+              className={`px-2.5 py-1 font-mono text-xs sm:text-sm font-black transition-colors ${
+                viewMode === 'wins'
+                  ? 'bg-primary text-deep-black'
+                  : 'bg-deep-black text-white/60 hover:text-white'
+              }`}
             >
-              {viewMode === 'wins' ? 'MODE: TOTAL WINS (TOGGLE %)' : 'MODE: WIN % (TOGGLE WINS)'}
-            </SecondaryButton>
-          </div>
+              #
+            </span>
+            <span
+              className={`px-2.5 py-1 font-mono text-xs sm:text-sm font-black transition-colors ${
+                viewMode === 'percentage'
+                  ? 'bg-primary text-deep-black'
+                  : 'bg-deep-black text-white/60 hover:text-white'
+              }`}
+            >
+              %
+            </span>
+          </button>
         </div>
 
-        {/* Table Rows */}
-        <div className="divide-y-2 divide-deep-black">
+        {/* Game / League Selection Boxes: ALL + each game */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedGameId('all')}
+            className={`px-4 py-1.5 font-display font-black text-xs sm:text-sm uppercase tracking-wider border-2 border-deep-black transition-all cursor-pointer ${
+              selectedGameId === 'all'
+                ? 'bg-deep-black text-white shadow-brutal-sm'
+                : 'bg-transparent text-deep-black hover:bg-deep-black/10'
+            }`}
+          >
+            ALL
+          </button>
+
+          {games.map(game => {
+            const isSelected = selectedGameId === game.id;
+            return (
+              <button
+                key={game.id}
+                type="button"
+                onClick={() => setSelectedGameId(game.id)}
+                className={`px-4 py-1.5 font-display font-black text-xs sm:text-sm uppercase tracking-wider border-2 border-deep-black transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-deep-black text-white shadow-brutal-sm'
+                    : 'bg-transparent text-deep-black hover:bg-deep-black/10'
+                }`}
+              >
+                {game.name}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Clean Horizontal Divider + Name Left / Number Right Rows */}
+        <div className="border-t-2 border-deep-black divide-y-2 divide-deep-black">
           {sortedList.length === 0 ? (
-            <div className="p-8 text-center font-mono text-xs uppercase tracking-wider text-deep-black/60">
-              No approved records found.
+            <div className="py-8 text-center font-mono text-xs uppercase tracking-wider text-deep-black/70">
+              NO PLAYERS REGISTERED YET.
             </div>
           ) : (
-            sortedList.map((player, index) => (
-              <LeaderboardRow
-                key={player.user_id}
-                entry={player}
-                index={index}
-                viewMode={viewMode}
-                isCurrentUser={player.user_id === user?.id}
-              />
-            ))
+            sortedList.map(player => {
+              const isCurrentUser = player.user_id === user?.id;
+              return (
+                <Link
+                  key={player.user_id}
+                  to={`/player/${player.user_id}`}
+                  className="flex items-center justify-between py-4 px-2 hover:bg-deep-black/10 transition-colors group"
+                >
+                  {/* Left: Player Name */}
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-display font-black text-lg sm:text-xl uppercase tracking-tight text-deep-black group-hover:underline truncate">
+                      {player.display_name}
+                    </span>
+                    {isCurrentUser && (
+                      <span className="font-mono text-[9px] font-black uppercase px-1.5 py-0.5 bg-deep-black text-primary">
+                        YOU
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Right: Win Count (#) or Win Percentage (%) */}
+                  <span className="font-mono font-black text-xl sm:text-2xl text-deep-black tracking-tight shrink-0 pl-4">
+                    {viewMode === 'wins'
+                      ? player.total_wins
+                      : `${player.win_rate.toFixed(1)}%`}
+                  </span>
+                </Link>
+              );
+            })
           )}
         </div>
       </section>
@@ -166,11 +186,31 @@ export const EditorialDashboardScreen: React.FC = () => {
         </PrimaryButton>
       </Link>
 
+      {/* Compact League Statistics */}
+      <div className="grid grid-cols-3 gap-3">
+        <StatCard
+          label="SESSIONS"
+          value={totalApprovedSessions}
+          subtext="APPROVED"
+          highlight
+        />
+        <StatCard
+          label="MATCHES"
+          value={totalMatchesRecorded}
+          subtext="RECORDED"
+        />
+        <StatCard
+          label="PENDING"
+          value={pendingSessionsCount}
+          subtext="AWAITING VOTES"
+        />
+      </div>
+
       {/* Recent Sessions Brief */}
       {recentSessions.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-display font-black text-lg uppercase tracking-tight flex items-center gap-2">
+            <h3 className="font-display font-black text-base uppercase tracking-tight flex items-center gap-2">
               <Clock className="w-4 h-4" /> RECENT SESSIONS
             </h3>
             <Link
@@ -181,46 +221,41 @@ export const EditorialDashboardScreen: React.FC = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {recentSessions.map(session => (
-              <Link
-                key={session.id}
-                to={`/session/${session.id}`}
-                className="p-4 border-2 border-deep-black bg-warm-cream hover:bg-white shadow-brutal transition-all block group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-display font-black text-sm uppercase">
-                    {formatDate(session.session_date)}
-                  </span>
-                  <span
-                    className={`font-mono text-[9px] font-black uppercase px-2 py-0.5 border border-deep-black ${
-                      session.status === 'approved'
-                        ? 'bg-status-approved text-white'
-                        : session.status === 'pending'
-                        ? 'bg-primary text-deep-black'
-                        : 'bg-status-rejected text-white'
-                    }`}
-                  >
-                    {session.status}
-                  </span>
-                </div>
-
-                <p className="font-mono text-[11px] text-deep-black/70 uppercase">
-                  RECORDED BY {session.creator?.display_name || 'MEMBER'} • {session.total_matches} MATCHES
-                </p>
-
-                <div className="mt-3 pt-2 border-t border-deep-black/20 flex flex-wrap gap-1">
-                  {(session.results || []).map(r => (
-                    <span
-                      key={r.user_id}
-                      className="font-mono text-[10px] bg-deep-black text-white px-1.5 py-0.5"
-                    >
-                      {r.profile?.display_name}: <strong>{r.wins}w</strong>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {recentSessions.map(session => {
+              const gameName = games.find(g => g.id === session.game_id)?.name || 'GAME';
+              return (
+                <Link
+                  key={session.id}
+                  to={`/session/${session.id}`}
+                  className="p-4 border-2 border-deep-black bg-warm-cream hover:bg-white shadow-brutal transition-all block group"
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="font-mono text-[10px] font-black uppercase px-1.5 py-0.5 bg-deep-black text-primary">
+                      {gameName}
                     </span>
-                  ))}
-                </div>
-              </Link>
-            ))}
+                    <span
+                      className={`font-mono text-[9px] font-black uppercase px-2 py-0.5 border border-deep-black ${
+                        session.status === 'approved'
+                          ? 'bg-status-approved text-white'
+                          : session.status === 'pending'
+                          ? 'bg-primary text-deep-black'
+                          : 'bg-status-rejected text-white'
+                      }`}
+                    >
+                      {session.status}
+                    </span>
+                  </div>
+
+                  <p className="font-display font-black text-sm uppercase">
+                    {formatDate(session.session_date)}
+                  </p>
+                  <p className="font-mono text-[10px] text-deep-black/70 uppercase">
+                    {session.total_matches} MATCHES
+                  </p>
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}

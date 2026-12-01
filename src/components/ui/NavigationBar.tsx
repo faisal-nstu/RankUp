@@ -7,7 +7,7 @@ import { PlayerAvatar } from './PlayerAvatar';
 
 export const NavigationBar: React.FC = () => {
   const { user, signOut, isMockAuth, switchMockUser, allMockUsers } = useAuth();
-  const { activeGroup, myPendingVoteCount, pendingSessionsCount } = useGroup();
+  const { myPendingVoteCount, pendingSessionsCount } = useGroup();
 
   const desktopNav = [
     { to: '/', label: 'LEADERBOARD' },
@@ -18,7 +18,7 @@ export const NavigationBar: React.FC = () => {
       badge: myPendingVoteCount > 0 ? myPendingVoteCount : (pendingSessionsCount > 0 ? pendingSessionsCount : undefined),
     },
     { to: '/history', label: 'HISTORY' },
-    { to: '/members', label: 'MEMBERS' },
+    { to: '/members', label: 'PLAYERS' },
   ];
 
   return (
@@ -31,10 +31,10 @@ export const NavigationBar: React.FC = () => {
           </div>
           <div>
             <h1 className="font-display font-black text-2xl tracking-tighter uppercase leading-none text-deep-black">
-              UNO LEAGUE
+              RANKUP
             </h1>
             <p className="font-mono text-[10px] font-black uppercase tracking-widest text-deep-black/70">
-              {activeGroup?.name || 'PRIVATE GROUP'}
+              WIN TRACKER
             </p>
           </div>
         </Link>

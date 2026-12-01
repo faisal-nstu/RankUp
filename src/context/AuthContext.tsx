@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { MockStorageEngine } from '../lib/mockStorage';
+import { usernameToAuthEmail, validateUsername } from '../lib/utils';
 import { Profile } from '../types/database';
 
 interface AuthContextType {
@@ -8,6 +9,8 @@ interface AuthContextType {
   loading: boolean;
   isMockAuth: boolean;
   signInWithGoogle: () => Promise<void>;
+  signInWithUsername: (username: string, password: string) => Promise<void>;
+  signUpWithUsername: (username: string, password: string, displayName: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (name: string, avatarUrl?: string) => Promise<void>;
   switchMockUser: (userId: string) => void;
@@ -118,6 +121,75 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const signInWithUsername = async (username: string, password: string) => {
+    const validationErr = validateUsername(username);
+    if (validationErr) throw new Error(validationErr);
+
+    if (!isSupabaseConfigured) {
+      const found = MockStorageEngine.findProfileByUsername(username);
+      if (!found) {
+        throw new Error('No user found with that username');
+      }
+      localStorage.setItem(CURRENT_MOCK_USER_KEY, found.id);
+      setMockUserId(found.id);
+      setUser(found);
+      return;
+    }
+
+    const authEmail = usernameToAuthEmail(username);
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: authEmail,
+      password,
+    });
+
+    if (error) throw error;
+    if (data.user) {
+      await fetchSupabaseProfile(data.user.id, data.user.email);
+    }
+  };
+
+  const signUpWithUsername = async (
+    username: string,
+    password: string,
+    displayName: string
+  ): Promise<void> => {
+    const validationErr = validateUsername(username);
+    if (validationErr) throw new Error(validationErr);
+    if (!displayName.trim()) throw new Error('Name is required.');
+
+    if (!isSupabaseConfigured) {
+      const created = MockStorageEngine.createProfile(username, displayName);
+      localStorage.setItem(CURRENT_MOCK_USER_KEY, created.id);
+      setMockUserId(created.id);
+      setUser(created);
+      return;
+    }
+
+    const authEmail = usernameToAuthEmail(username);
+    const { data, error } = await supabase.auth.signUp({
+      email: authEmail,
+      password,
+      options: {
+        data: {
+          full_name: displayName.trim(),
+          username: username.trim().toLowerCase(),
+        },
+      },
+    });
+
+    if (error) throw error;
+
+    if (data.session && data.user) {
+      await fetchSupabaseProfile(data.user.id, data.user.email);
+      return;
+    }
+
+    // If Supabase "Confirm email" is still enabled on the project, explain clearly
+    throw new Error(
+      'Account created, but Supabase "Confirm email" is enabled. Please disable "Confirm email" in Supabase Dashboard -> Authentication -> Providers -> Email.'
+    );
+  };
+
   const signOut = async () => {
     if (!isSupabaseConfigured) {
       setUser(null);
@@ -168,6 +240,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         isMockAuth,
         signInWithGoogle,
+        signInWithUsername,
+        signUpWithUsername,
         signOut,
         updateProfile,
         switchMockUser,

@@ -18,6 +18,7 @@ export const App: React.FC = () => {
       <AuthProvider>
         <GroupProvider>
           <Routes>
+            <Route path="/join/:code" element={<JoinGroupScreen />} />
             <Route path="/" element={<Layout />}>
               <Route index element={<EditorialDashboardScreen />} />
               <Route path="record" element={<EditorialRecordSessionScreen />} />
@@ -26,7 +27,6 @@ export const App: React.FC = () => {
               <Route path="player/:userId" element={<EditorialPlayerProfileScreen />} />
               <Route path="members" element={<EditorialAddMembersScreen />} />
               <Route path="session/:id" element={<EditorialSessionDetailScreen />} />
-              <Route path="join/:code" element={<JoinGroupScreen />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

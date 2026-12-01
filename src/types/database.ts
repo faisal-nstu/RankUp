@@ -15,31 +15,18 @@ export interface Profile {
   updated_at: string;
 }
 
-export interface Group {
+export interface Game {
   id: string;
   name: string;
-  description: string | null;
-  invite_code: string;
-  created_by: string;
+  created_by: string | null;
   created_at: string;
-}
-
-export type GroupRole = 'admin' | 'member';
-
-export interface GroupMember {
-  id: string;
-  group_id: string;
-  user_id: string;
-  role: GroupRole;
-  joined_at: string;
-  profile?: Profile;
 }
 
 export type SessionStatus = 'pending' | 'approved' | 'rejected';
 
 export interface Session {
   id: string;
-  group_id: string;
+  game_id: string;
   session_date: string; // YYYY-MM-DD
   created_by: string;
   total_matches: number;
@@ -48,6 +35,7 @@ export interface Session {
   submitted_at: string;
   updated_at: string;
   // Joins
+  game?: Game;
   creator?: Profile;
   results?: SessionResult[];
   votes?: SessionVote[];
@@ -74,7 +62,7 @@ export interface SessionVote {
 
 export interface AuditLog {
   id: string;
-  group_id: string;
+  game_id: string | null;
   session_id: string | null;
   user_id: string;
   action: string;

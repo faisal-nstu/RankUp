@@ -1,92 +1,94 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PlusCircle, Trash2, Calendar, Users, Check, AlertTriangle } from 'lucide-react';
+import { Calendar, Users, Gamepad2, AlertTriangle, Plus, Minus } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
 import { PrimaryButton } from '../components/ui/PrimaryButton';
 import { SecondaryButton } from '../components/ui/SecondaryButton';
 
-interface ParticipantEntry {
-  userId: string;
-  wins: number;
-}
-
 export const EditorialRecordSessionScreen: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { members, recordSession, checkDuplicate } = useGroup();
+  const { games, players, recordSession, createGame, checkDuplicate } = useGroup();
 
+  const [selectedGameId, setSelectedGameId] = useState<string>(() => games[0]?.id || '');
   const [sessionDate, setSessionDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [participants, setParticipants] = useState<ParticipantEntry[]>([
-    { userId: user?.id || (members[0]?.user_id || ''), wins: 0 },
-    { userId: members.find(m => m.user_id !== user?.id)?.user_id || '', wins: 0 },
-  ]);
+  // Map of userId -> wins for currently selected players
+  const [selectedWins, setSelectedWins] = useState<Record<string, number>>(() =>
+    user ? { [user.id]: 0 } : {}
+  );
+  const [selectedOrder, setSelectedOrder] = useState<string[]>(() => (user ? [user.id] : []));
+
+  const [showAddGame, setShowAddGame] = useState(false);
+  const [newGameName, setNewGameName] = useState('');
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const totalMatches = participants.reduce((sum, p) => sum + (Number(p.wins) || 0), 0);
-  const duplicateSession = checkDuplicate(sessionDate, participants.map(p => p.userId).filter(Boolean));
+  // Sync default game if games load asynchronously
+  useEffect(() => {
+    if (!selectedGameId && games.length > 0) {
+      setSelectedGameId(games[0].id);
+    }
+  }, [games, selectedGameId]);
 
-  const addParticipant = () => {
-    const selectedIds = new Set(participants.map(p => p.userId));
-    const available = members.find(m => !selectedIds.has(m.user_id));
-    if (available) {
-      setParticipants([...participants, { userId: available.user_id, wins: 0 }]);
+  const togglePlayer = (playerId: string) => {
+    setErrorMessage(null);
+    if (selectedOrder.includes(playerId)) {
+      setSelectedOrder(prev => prev.filter(id => id !== playerId));
+      setSelectedWins(prev => {
+        const copy = { ...prev };
+        delete copy[playerId];
+        return copy;
+      });
     } else {
-      setParticipants([...participants, { userId: '', wins: 0 }]);
+      setSelectedOrder(prev => [...prev, playerId]);
+      setSelectedWins(prev => ({ ...prev, [playerId]: 0 }));
     }
   };
 
-  const removeParticipant = (index: number) => {
-    if (participants.length <= 2) {
-      setErrorMessage('A session must have at least 2 participants.');
-      return;
+  const setPlayerWins = (playerId: string, wins: number) => {
+    setErrorMessage(null);
+    setSelectedWins(prev => ({ ...prev, [playerId]: Math.max(0, wins) }));
+  };
+
+  const handleAddGame = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newGameName.trim()) return;
+    try {
+      const created = await createGame(newGameName.trim().toUpperCase());
+      setSelectedGameId(created.id);
+      setNewGameName('');
+      setShowAddGame(false);
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to add game.');
     }
-    setParticipants(participants.filter((_, idx) => idx !== index));
   };
 
-  const updateParticipantUser = (index: number, userId: string) => {
-    const updated = [...participants];
-    updated[index].userId = userId;
-    setParticipants(updated);
-    setErrorMessage(null);
-  };
+  const totalMatches = selectedOrder.reduce((sum, id) => sum + (selectedWins[id] || 0), 0);
+  const duplicateSession = selectedGameId
+    ? checkDuplicate(sessionDate, selectedOrder, selectedGameId)
+    : null;
 
-  const updateParticipantWins = (index: number, wins: number) => {
-    const updated = [...participants];
-    updated[index].wins = Math.max(0, wins);
-    setParticipants(updated);
-    setErrorMessage(null);
-  };
+  const selectedGameName = games.find(g => g.id === selectedGameId)?.name || '';
 
   const validate = (): boolean => {
+    if (!selectedGameId) {
+      setErrorMessage('Please select a game / league.');
+      return false;
+    }
     if (!sessionDate) {
       setErrorMessage('Please select a session date.');
       return false;
     }
-    if (participants.length < 2) {
-      setErrorMessage('A session requires at least 2 participating players.');
+    if (selectedOrder.length < 2) {
+      setErrorMessage('Please select at least 2 players.');
       return false;
     }
-
-    const ids = participants.map(p => p.userId);
-    if (ids.some(id => !id)) {
-      setErrorMessage('All participant slots must have a player selected.');
-      return false;
-    }
-
-    const uniqueIds = new Set(ids);
-    if (uniqueIds.size !== ids.length) {
-      setErrorMessage('Duplicate players selected.');
-      return false;
-    }
-
     if (totalMatches <= 0) {
-      setErrorMessage('Total matches recorded must be at least 1 win.');
+      setErrorMessage('Total matches must be at least 1 win.');
       return false;
     }
-
     setErrorMessage(null);
     return true;
   };
@@ -102,10 +104,11 @@ export const EditorialRecordSessionScreen: React.FC = () => {
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
-      const created = await recordSession(
-        sessionDate,
-        participants.map(p => ({ userId: p.userId, wins: Number(p.wins) }))
-      );
+      const results = selectedOrder.map(userId => ({
+        userId,
+        wins: Number(selectedWins[userId] || 0),
+      }));
+      const created = await recordSession(sessionDate, results, selectedGameId);
       setIsReviewOpen(false);
       navigate(`/session/${created.id}`);
     } catch (err: any) {
@@ -126,9 +129,6 @@ export const EditorialRecordSessionScreen: React.FC = () => {
         <h1 className="font-display font-black text-4xl sm:text-5xl uppercase tracking-tighter text-deep-black">
           NEW SESSION
         </h1>
-        <p className="font-mono text-xs uppercase tracking-wider text-deep-black/80 mt-1">
-          Input match wins for participating players. Submissions start as pending.
-        </p>
       </div>
 
       {errorMessage && (
@@ -144,99 +144,181 @@ export const EditorialRecordSessionScreen: React.FC = () => {
             WARNING: POTENTIAL DUPLICATE DATE
           </p>
           <p className="font-mono text-xs text-deep-black/80">
-            A session is already registered on <strong>{sessionDate}</strong>. Ensure you are not logging duplicate games.
+            A {selectedGameName} session is already logged on <strong>{sessionDate}</strong>.
           </p>
         </div>
       )}
 
-      {/* Form Container */}
-      <form onSubmit={handleReviewClick} className="border-4 border-deep-black bg-warm-cream p-6 shadow-brutal-lg space-y-6">
-        {/* Date Field */}
+      {/* Main Form */}
+      <form
+        onSubmit={handleReviewClick}
+        className="border-4 border-deep-black bg-warm-cream p-5 sm:p-6 shadow-brutal-lg space-y-6"
+      >
+        {/* 1. Select Game / League (Box Selector — No Dropdown) */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <label className="font-mono text-xs font-black uppercase tracking-wider text-deep-black flex items-center gap-2">
+              <Gamepad2 className="w-4 h-4" /> 1. SELECT GAME / LEAGUE
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowAddGame(!showAddGame)}
+              className="font-mono text-[11px] font-black uppercase underline cursor-pointer"
+            >
+              {showAddGame ? 'CANCEL' : '+ ADD GAME'}
+            </button>
+          </div>
+
+          {showAddGame && (
+            <div className="flex gap-2 pb-1">
+              <input
+                type="text"
+                placeholder="e.g. UNO, DART, 29"
+                value={newGameName}
+                onChange={(e) => setNewGameName(e.target.value)}
+                className="flex-1 border-2 border-deep-black bg-white px-3 py-2 font-display font-black uppercase text-xs focus:outline-none"
+              />
+              <SecondaryButton
+                type="button"
+                onClick={handleAddGame}
+                className="bg-deep-black text-primary"
+              >
+                ADD
+              </SecondaryButton>
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            {games.length === 0 ? (
+              <p className="font-mono text-xs text-deep-black/60">
+                No games yet. Click "+ ADD GAME" above to create one.
+              </p>
+            ) : (
+              games.map(game => {
+                const isSelected = selectedGameId === game.id;
+                return (
+                  <button
+                    key={game.id}
+                    type="button"
+                    onClick={() => setSelectedGameId(game.id)}
+                    className={`px-4 py-2.5 font-display font-black text-sm uppercase tracking-wider border-2 border-deep-black transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-deep-black text-primary shadow-brutal-sm'
+                        : 'bg-white text-deep-black hover:bg-primary/30'
+                    }`}
+                  >
+                    {game.name}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* 2. Session Date */}
         <div>
           <label className="block font-mono text-xs font-black uppercase tracking-wider text-deep-black mb-2 flex items-center gap-2">
-            <Calendar className="w-4 h-4" /> SESSION DATE
+            <Calendar className="w-4 h-4" /> 2. SESSION DATE
           </label>
           <input
             type="date"
             value={sessionDate}
             onChange={(e) => setSessionDate(e.target.value)}
-            className="w-full font-mono font-black text-base p-3.5 border-2 border-deep-black bg-white text-deep-black shadow-brutal-sm focus:outline-none"
+            className="w-full font-mono font-black text-base p-3 border-2 border-deep-black bg-white text-deep-black shadow-brutal-sm focus:outline-none"
             required
           />
         </div>
 
-        {/* Participants & Wins */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between border-b-2 border-deep-black pb-2">
-            <label className="font-mono text-xs font-black uppercase tracking-wider text-deep-black flex items-center gap-2">
-              <Users className="w-4 h-4" /> PARTICIPANTS & WINS ({participants.length})
-            </label>
-            <button
-              type="button"
-              onClick={addParticipant}
-              className="font-display font-black text-xs uppercase bg-deep-black text-primary px-3 py-1 tracking-wider hover:bg-neutral-900 shadow-brutal-sm cursor-pointer"
-            >
-              + ADD PLAYER
-            </button>
-          </div>
+        {/* 3. Select Players (Box Selector — No Dropdown) */}
+        <div className="space-y-2.5">
+          <label className="block font-mono text-xs font-black uppercase tracking-wider text-deep-black flex items-center gap-2">
+            <Users className="w-4 h-4" /> 3. SELECT PLAYERS ({selectedOrder.length} SELECTED)
+          </label>
 
-          <div className="space-y-3 pt-1">
-            {participants.map((entry, idx) => (
-              <div
-                key={idx}
-                className="flex items-center gap-3 p-3 border-2 border-deep-black bg-white shadow-brutal-sm"
-              >
-                {/* Player Select */}
-                <div className="flex-1">
-                  <select
-                    value={entry.userId}
-                    onChange={(e) => updateParticipantUser(idx, e.target.value)}
-                    className="w-full font-display font-black text-sm uppercase p-2.5 border-2 border-deep-black bg-warm-cream focus:outline-none"
-                  >
-                    <option value="" disabled>SELECT PLAYER...</option>
-                    {members.map(m => (
-                      <option key={m.user_id} value={m.user_id}>
-                        {m.profile?.display_name || 'Member'} {m.user_id === user?.id ? '(YOU)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Big Wins Number Input */}
-                <div className="w-28">
-                  <div className="flex items-center border-2 border-deep-black bg-warm-cream px-2 py-1.5">
-                    <input
-                      type="number"
-                      min="0"
-                      value={entry.wins}
-                      onChange={(e) => updateParticipantWins(idx, parseInt(e.target.value) || 0)}
-                      className="w-full bg-transparent text-center font-display font-black text-xl text-deep-black focus:outline-none leading-none"
-                    />
-                    <span className="font-mono text-xs font-black opacity-60 pr-1">W</span>
-                  </div>
-                </div>
-
+          <div className="flex flex-wrap gap-2">
+            {players.map(player => {
+              const isSelected = selectedOrder.includes(player.id);
+              return (
                 <button
+                  key={player.id}
                   type="button"
-                  onClick={() => removeParticipant(idx)}
-                  className="p-2 border border-deep-black hover:bg-deep-black hover:text-white transition cursor-pointer"
-                  title="Remove player"
+                  onClick={() => togglePlayer(player.id)}
+                  className={`px-4 py-2.5 font-display font-black text-sm uppercase tracking-wider border-2 border-deep-black transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-deep-black text-white shadow-brutal-sm'
+                      : 'bg-white text-deep-black hover:bg-primary/30'
+                  }`}
                 >
-                  <Trash2 className="w-4 h-4" />
+                  {player.display_name}
+                  {player.id === user?.id ? ' (YOU)' : ''}
                 </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
-        {/* Automatic Total Match Computation Box */}
+        {/* 4. Realtime Selected Players & Win Count Inputs */}
+        {selectedOrder.length > 0 && (
+          <div className="space-y-3 pt-2 border-t-2 border-deep-black">
+            <label className="block font-mono text-xs font-black uppercase tracking-wider text-deep-black">
+              4. ENTER WINS FOR SELECTED PLAYERS
+            </label>
+
+            <div className="space-y-2.5">
+              {selectedOrder.map(playerId => {
+                const prof = players.find(p => p.id === playerId);
+                const wins = selectedWins[playerId] || 0;
+                return (
+                  <div
+                    key={playerId}
+                    className="flex items-center justify-between gap-3 p-3 border-2 border-deep-black bg-white shadow-brutal-sm"
+                  >
+                    <span className="font-display font-black text-base uppercase text-deep-black truncate">
+                      {prof?.display_name || 'Player'}
+                    </span>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setPlayerWins(playerId, wins - 1)}
+                        className="w-9 h-9 border-2 border-deep-black bg-warm-cream hover:bg-deep-black hover:text-white flex items-center justify-center font-black transition cursor-pointer"
+                        aria-label="Decrease wins"
+                      >
+                        <Minus className="w-4 h-4" />
+                      </button>
+
+                      <input
+                        type="number"
+                        min="0"
+                        value={wins}
+                        onChange={(e) => setPlayerWins(playerId, parseInt(e.target.value) || 0)}
+                        className="w-16 h-9 border-2 border-deep-black bg-warm-cream text-center font-mono font-black text-lg text-deep-black focus:outline-none"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => setPlayerWins(playerId, wins + 1)}
+                        className="w-9 h-9 border-2 border-deep-black bg-deep-black text-primary hover:bg-neutral-900 flex items-center justify-center font-black transition cursor-pointer"
+                        aria-label="Increase wins"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Total Matches Summary */}
         <div className="p-4 border-2 border-deep-black bg-deep-black text-white flex items-center justify-between shadow-brutal-sm">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-widest text-primary font-bold">
-              AUTOMATIC COMPUTATION
+              {selectedGameName || 'GAME'}
             </p>
             <p className="font-display font-black text-lg uppercase tracking-tight">
-              TOTAL MATCHES IN SESSION
+              TOTAL MATCHES
             </p>
           </div>
           <div className="font-display font-black text-4xl text-primary leading-none">
@@ -244,50 +326,35 @@ export const EditorialRecordSessionScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Action Button */}
-        <PrimaryButton type="submit">
-          REVIEW SUBMISSION →
-        </PrimaryButton>
+        {/* Submit Button */}
+        <PrimaryButton type="submit">SUBMIT SESSION →</PrimaryButton>
       </form>
 
-      {/* Review Modal Dialog */}
+      {/* Review Modal */}
       {isReviewOpen && (
         <div className="fixed inset-0 bg-deep-black/80 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-warm-cream border-4 border-deep-black p-6 shadow-brutal-lg max-w-md w-full space-y-5 animate-scaleIn">
             <div className="border-b-2 border-deep-black pb-2">
               <span className="font-mono text-[10px] font-black uppercase text-deep-black/60">
-                VERIFY DATA
+                CONFIRM SUBMISSION
               </span>
               <h2 className="font-display font-black text-2xl uppercase tracking-tight">
-                CONFIRM SESSION
+                {selectedGameName} • {sessionDate}
               </h2>
             </div>
 
-            <p className="font-mono text-xs text-deep-black/80 leading-relaxed uppercase">
-              The session will be registered with status <strong>PENDING</strong>. A strict majority (&gt;50%) of participating players must approve before wins are counted.
-            </p>
-
             <div className="border-2 border-deep-black bg-white p-4 space-y-2 font-mono text-xs">
-              <div className="flex justify-between">
-                <span className="opacity-70">DATE:</span>
-                <span className="font-bold">{sessionDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="opacity-70">SUBMITTER:</span>
-                <span className="font-bold">{user?.display_name} (NO SELF-VOTE)</span>
-              </div>
               <div className="flex justify-between">
                 <span className="opacity-70">TOTAL MATCHES:</span>
                 <span className="font-black text-base">{totalMatches}</span>
               </div>
-
               <div className="pt-2 border-t border-deep-black/20 space-y-1">
-                {participants.map(p => {
-                  const prof = members.find(m => m.user_id === p.userId)?.profile;
+                {selectedOrder.map(id => {
+                  const prof = players.find(p => p.id === id);
                   return (
-                    <div key={p.userId} className="flex justify-between">
-                      <span className="font-bold">{prof?.display_name || 'Player'}:</span>
-                      <span className="font-black">{p.wins} WINS</span>
+                    <div key={id} className="flex justify-between">
+                      <span className="font-bold uppercase">{prof?.display_name || 'Player'}:</span>
+                      <span className="font-black">{selectedWins[id] || 0} WINS</span>
                     </div>
                   );
                 })}
@@ -300,7 +367,7 @@ export const EditorialRecordSessionScreen: React.FC = () => {
                 onClick={() => setIsReviewOpen(false)}
                 className="flex-1 bg-white hover:bg-neutral-100"
               >
-                EDIT ENTRIES
+                EDIT
               </SecondaryButton>
               <PrimaryButton
                 type="button"
