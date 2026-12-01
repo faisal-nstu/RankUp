@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Trophy, Percent, Flame, Calendar, ArrowRight, Edit2, Check } from 'lucide-react';
+import { Calendar, ArrowRight, Edit2, Check, Palette } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme, THEME_OPTIONS, ThemeId } from '../context/ThemeContext';
 import { formatDate } from '../lib/utils';
 import { StatCard } from '../components/ui/StatCard';
 import { PlayerAvatar } from '../components/ui/PlayerAvatar';
-import { SecondaryButton } from '../components/ui/SecondaryButton';
 
 export const EditorialPlayerProfileScreen: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
   const { user, updateProfile } = useAuth();
   const { getPlayerStats, sessions } = useGroup();
+  const { theme, setTheme } = useTheme();
 
   const targetId = userId || user?.id || '';
   const stats = getPlayerStats(targetId);
@@ -105,6 +106,50 @@ export const EditorialPlayerProfileScreen: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Theme Picker (only visible on current user's own profile) */}
+      {isOwnProfile && (
+        <div className="border-4 border-deep-black bg-warm-cream shadow-brutal p-5 sm:p-6 space-y-3">
+          <div className="flex items-center justify-between border-b-2 border-deep-black pb-2">
+            <h2 className="font-display font-black text-lg uppercase tracking-tight flex items-center gap-2 text-deep-black">
+              <Palette className="w-5 h-5" /> APP THEME
+            </h2>
+            <span className="font-mono text-[10px] uppercase tracking-widest text-deep-black/70">
+              {THEME_OPTIONS[theme].name}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+            {(Object.keys(THEME_OPTIONS) as ThemeId[]).map((id) => {
+              const opt = THEME_OPTIONS[id];
+              const isSelected = theme === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTheme(id)}
+                  className={`p-3 border-2 border-deep-black transition-all flex items-center gap-2.5 cursor-pointer text-left ${
+                    isSelected
+                      ? 'bg-deep-black text-white shadow-brutal-sm'
+                      : 'bg-white text-deep-black hover:bg-primary/20'
+                  }`}
+                >
+                  <span
+                    className="w-6 h-6 shrink-0 border-2"
+                    style={{
+                      backgroundColor: opt.swatch,
+                      borderColor: opt.swatchBorder,
+                    }}
+                  />
+                  <span className="font-display font-black text-xs uppercase tracking-wider leading-tight">
+                    {opt.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

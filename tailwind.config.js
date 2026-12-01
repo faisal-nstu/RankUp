@@ -8,20 +8,21 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Core Palette
-        primary: '#F7B52B',          // Golden Yellow
-        'deep-black': '#080808',     // Deep Black
-        'warm-cream': '#F4E9D0',     // Warm Cream
-        'muted-gold': '#D99B1D',     // Secondary Muted Gold
+        // Dynamic Theme Palette (driven by CSS vars)
+        primary: 'var(--theme-bg, #F7B52B)',
+        'deep-black': 'var(--theme-ink, #080808)',
+        'ink-text': 'var(--theme-ink-text, #FFFFFF)',
+        'warm-cream': 'var(--theme-surface, #F4E9D0)',
+        'muted-gold': 'var(--theme-muted, #D99B1D)',
         surface: {
           dark: '#111111',
-          black: '#080808',
-          yellow: '#F7B52B',
-          cream: '#F4E9D0',
+          black: 'var(--theme-ink, #080808)',
+          yellow: 'var(--theme-bg, #F7B52B)',
+          cream: 'var(--theme-surface, #F4E9D0)',
         },
         status: {
           approved: '#10b981',
-          pending: '#D99B1D',
+          pending: 'var(--theme-muted, #D99B1D)',
           rejected: '#ef4444',
         }
       },
@@ -48,10 +49,10 @@ export default {
         'halftone-sm': '8px 8px',
       },
       boxShadow: {
-        'brutal': '4px 4px 0px 0px #080808',
-        'brutal-sm': '2px 2px 0px 0px #080808',
-        'brutal-lg': '6px 6px 0px 0px #080808',
-        'brutal-yellow': '4px 4px 0px 0px #F7B52B',
+        'brutal': '4px 4px 0px 0px var(--theme-ink, #080808)',
+        'brutal-sm': '2px 2px 0px 0px var(--theme-ink, #080808)',
+        'brutal-lg': '6px 6px 0px 0px var(--theme-ink, #080808)',
+        'brutal-yellow': '4px 4px 0px 0px var(--theme-bg, #F7B52B)',
       }
     },
   },

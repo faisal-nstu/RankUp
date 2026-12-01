@@ -2,6 +2,7 @@ import React from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { GroupProvider } from './context/GroupContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { Layout } from './components/Layout';
 import { EditorialDashboardScreen } from './screens/EditorialDashboardScreen';
 import { EditorialRecordSessionScreen } from './screens/EditorialRecordSessionScreen';
@@ -14,25 +15,27 @@ import { JoinGroupScreen } from './screens/JoinGroupScreen';
 
 export const App: React.FC = () => {
   return (
-    <HashRouter>
-      <AuthProvider>
-        <GroupProvider>
-          <Routes>
-            <Route path="/join/:code" element={<JoinGroupScreen />} />
-            <Route path="/" element={<Layout />}>
-              <Route index element={<EditorialDashboardScreen />} />
-              <Route path="record" element={<EditorialRecordSessionScreen />} />
-              <Route path="approvals" element={<EditorialApprovalCenterScreen />} />
-              <Route path="history" element={<EditorialSessionHistoryScreen />} />
-              <Route path="player/:userId" element={<EditorialPlayerProfileScreen />} />
-              <Route path="members" element={<EditorialAddMembersScreen />} />
-              <Route path="session/:id" element={<EditorialSessionDetailScreen />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Route>
-          </Routes>
-        </GroupProvider>
-      </AuthProvider>
-    </HashRouter>
+    <ThemeProvider>
+      <HashRouter>
+        <AuthProvider>
+          <GroupProvider>
+            <Routes>
+              <Route path="/join/:code" element={<JoinGroupScreen />} />
+              <Route path="/" element={<Layout />}>
+                <Route index element={<EditorialDashboardScreen />} />
+                <Route path="record" element={<EditorialRecordSessionScreen />} />
+                <Route path="approvals" element={<EditorialApprovalCenterScreen />} />
+                <Route path="history" element={<EditorialSessionHistoryScreen />} />
+                <Route path="player/:userId" element={<EditorialPlayerProfileScreen />} />
+                <Route path="members" element={<EditorialAddMembersScreen />} />
+                <Route path="session/:id" element={<EditorialSessionDetailScreen />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Route>
+            </Routes>
+          </GroupProvider>
+        </AuthProvider>
+      </HashRouter>
+    </ThemeProvider>
   );
 };
 

@@ -12,23 +12,47 @@
 
 @layer base {
   :root {
-    --primary-yellow: #F7B52B;
-    --deep-black: #080808;
-    --warm-cream: #F4E9D0;
-    --muted-gold: #D99B1D;
+    --theme-bg: #F7B52B;
+    --theme-ink: #080808;
+    --theme-ink-text: #FFFFFF;
+    --theme-surface: #F4E9D0;
+    --theme-muted: #D99B1D;
+    --theme-dot: rgba(8, 8, 8, 0.08);
   }
 
   body {
-    background-color: var(--primary-yellow);
-    color: var(--deep-black);
+    background-color: var(--theme-bg);
+    color: var(--theme-ink);
     font-family: "Space Grotesk", Archivo, system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     margin: 0;
     padding: 0;
-    background-image: radial-gradient(circle, rgba(8, 8, 8, 0.08) 1.2px, transparent 1.2px);
+    background-image: radial-gradient(circle, var(--theme-dot) 1.2px, transparent 1.2px);
     background-size: 14px 14px;
     min-height: 100vh;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
+}
+
+/* Bluish-black theme contrast adjustments for inner cards & text */
+[data-theme="bluish-black"] .bg-white {
+  background-color: #161822 !important;
+  color: #E2E8F0 !important;
+}
+
+[data-theme="bluish-black"] .hover\:bg-white:hover {
+  background-color: #2d3246 !important;
+}
+
+[data-theme="bluish-black"] .bg-deep-black,
+[data-theme="bluish-black"] .bg-deep-black .text-white {
+  color: #1a1c26 !important;
+}
+
+[data-theme="bluish-black"] .bg-deep-black .text-white\/70,
+[data-theme="bluish-black"] .bg-deep-black .text-white\/60,
+[data-theme="bluish-black"] .bg-deep-black .text-white\/80 {
+  color: rgba(26, 28, 38, 0.72) !important;
 }
 
 /* Custom scrollbars */
@@ -37,14 +61,14 @@
   height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #F7B52B;
+  background: var(--theme-bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: #080808;
+  background: var(--theme-ink);
 }
 
 /* Selection */
 ::selection {
-  background-color: #080808;
-  color: #F7B52B;
+  background-color: var(--theme-ink);
+  color: var(--theme-bg);
 }
