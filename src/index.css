@@ -27,8 +27,8 @@
     -webkit-font-smoothing: antialiased;
     margin: 0;
     padding: 0;
-    background-image: radial-gradient(circle, var(--theme-dot) 1.2px, transparent 1.2px);
-    background-size: 14px 14px;
+    background-image: url('/asfalt-dark.png');
+    background-repeat: repeat;
     min-height: 100vh;
     transition: background-color 0.2s ease, color 0.2s ease;
   }

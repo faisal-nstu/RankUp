@@ -69,7 +69,7 @@ export const EditorialDashboardScreen: React.FC = () => {
       )}
 
       {/* Main Leaderboard Box (matching wireframe) */}
-      <section className="border-4 border-deep-black bg-primary p-5 sm:p-6 shadow-brutal-lg space-y-5">
+      <section className="border-4 border-deep-black bg-transparent p-5 sm:p-6 shadow-brutal-lg space-y-5">
         {/* Top Row: LEADERBOARD title + # / % Toggle at top right */}
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display font-black text-2xl sm:text-3xl uppercase tracking-tighter text-deep-black">

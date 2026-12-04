@@ -85,6 +85,10 @@ const applyThemeToDom = (id: ThemeId) => {
   root.style.setProperty('--theme-surface', cfg.surface);
   root.style.setProperty('--theme-muted', cfg.muted);
   root.style.setProperty('--theme-dot', cfg.dotColor);
+  const patternFile = id === 'bluish-black' ? 'asfalt-light.png' : 'asfalt-dark.png';
+  document.body.style.backgroundColor = cfg.bg;
+  document.body.style.backgroundImage = `url("${import.meta.env.BASE_URL}${patternFile}")`;
+  document.body.style.backgroundRepeat = 'repeat';
 };
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

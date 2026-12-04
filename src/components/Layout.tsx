@@ -52,7 +52,7 @@ export const Layout: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-primary text-deep-black font-display font-black">
+      <div className="flex h-screen w-full items-center justify-center bg-transparent text-deep-black font-display font-black">
         <div className="flex flex-col items-center gap-3">
           <div className="w-12 h-12 border-4 border-deep-black border-t-transparent animate-spin" />
           <p className="font-mono text-xs uppercase tracking-widest">LOADING RANKUP...</p>
@@ -63,7 +63,7 @@ export const Layout: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-primary flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-transparent flex flex-col items-center justify-center p-4">
         <div className="w-full max-w-md bg-warm-cream border-4 border-deep-black p-6 sm:p-8 shadow-brutal-lg space-y-6">
           <div className="text-center space-y-3">
             <div className="w-14 h-14 bg-deep-black text-primary mx-auto flex items-center justify-center border-2 border-deep-black shadow-brutal">
@@ -190,7 +190,7 @@ export const Layout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-primary text-deep-black">
+    <div className="min-h-screen flex flex-col bg-transparent text-deep-black">
       <NavigationBar />
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 pb-24 md:pb-12">
         <Outlet />

@@ -119,7 +119,7 @@ export const JoinGroupScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-primary flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-transparent flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-md bg-warm-cream border-4 border-deep-black p-6 sm:p-8 shadow-brutal-lg space-y-6">
         {/* Header */}
         <div className="border-b-4 border-deep-black pb-4 flex items-center justify-between gap-3">
