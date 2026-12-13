@@ -12,12 +12,13 @@ export const JoinGroupScreen: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, signInWithUsername, signUpWithUsername } = useAuth();
-  const { verifyInviteCode } = useGroup();
+  const { verifyInviteCode, getInviteCircleName, joinCircleByInvite } = useGroup();
 
   const prefilledName = searchParams.get('name') || '';
   const prefilledUsername = searchParams.get('username') || '';
 
   const [mode, setMode] = useState<'signup' | 'signin'>('signup');
+  const [inviteCircleName, setInviteCircleName] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState(prefilledName);
   const [username, setUsername] = useState(prefilledUsername);
   const [password, setPassword] = useState('');
@@ -40,8 +41,10 @@ export const JoinGroupScreen: React.FC = () => {
       setCheckingCode(true);
       try {
         const valid = await verifyInviteCode(code);
+        const circleName = valid ? await getInviteCircleName(code) : null;
         if (active) {
           setIsCodeValid(valid);
+          setInviteCircleName(circleName);
           if (!valid) {
             setErrorMsg('Invalid or expired invitation code.');
           }
@@ -59,14 +62,28 @@ export const JoinGroupScreen: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [code, verifyInviteCode]);
+  }, [code, verifyInviteCode, getInviteCircleName]);
 
   useEffect(() => {
-    if (user && isCodeValid && !success) {
-      localStorage.removeItem(PENDING_INVITE_KEY);
-      setSuccess(true);
-    }
-  }, [user, isCodeValid, success]);
+    let active = true;
+    const finalizeJoin = async () => {
+      if (user && isCodeValid && !success && code) {
+        try {
+          await joinCircleByInvite(code);
+        } catch (err) {
+          console.error('Could not join circle by invite:', err);
+        }
+        if (active) {
+          localStorage.removeItem(PENDING_INVITE_KEY);
+          setSuccess(true);
+        }
+      }
+    };
+    finalizeJoin();
+    return () => {
+      active = false;
+    };
+  }, [user, isCodeValid, success, code, joinCircleByInvite]);
 
   useEffect(() => {
     if (!success) return;
@@ -125,10 +142,10 @@ export const JoinGroupScreen: React.FC = () => {
         <div className="border-b-4 border-deep-black pb-4 flex items-center justify-between gap-3">
           <div>
             <p className="font-mono text-[10px] font-black uppercase tracking-widest text-deep-black/60">
-              APP INVITATION
+              {inviteCircleName ? `CIRCLE INVITATION • ${inviteCircleName}` : 'APP INVITATION'}
             </p>
             <h1 className="font-display font-black text-2xl sm:text-3xl uppercase tracking-tighter text-deep-black">
-              JOIN RANKUP
+              {inviteCircleName ? `JOIN ${inviteCircleName}` : 'JOIN RANKUP'}
             </h1>
           </div>
           {code && (

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Plus, Gamepad2, RefreshCw, KeyRound, Copy } from 'lucide-react';
+import { Check, Plus, Gamepad2, RefreshCw, KeyRound, Copy, Users, UserMinus, UserPlus } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
 import { formatDate } from '../lib/utils';
@@ -8,7 +8,18 @@ import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 
 export const EditorialAddMembersScreen: React.FC = () => {
   const { user, isSuperAdmin, createPasswordResetCode } = useAuth();
-  const { games, players, inviteCode, createGame, regenerateInviteCode } = useGroup();
+  const {
+    activeCircle,
+    addCircleMember,
+    removeCircleMember,
+    games,
+    allPlayers,
+    players,
+    inviteCode,
+    createGame,
+    regenerateInviteCode,
+    regenerateCircleInvite,
+  } = useGroup();
 
   const [copied, setCopied] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
@@ -26,13 +37,15 @@ export const EditorialAddMembersScreen: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const effectiveInviteCode = activeCircle?.invite_code || inviteCode;
+
   const buildInviteLink = () => {
-    if (!inviteCode) return '';
+    if (!effectiveInviteCode) return '';
     const params = new URLSearchParams();
     if (friendName.trim()) params.set('name', friendName.trim());
     if (friendUsername.trim()) params.set('username', friendUsername.trim().toLowerCase());
     const qs = params.toString();
-    return `${window.location.origin}${window.location.pathname}#/join/${inviteCode}${qs ? `?${qs}` : ''}`;
+    return `${window.location.origin}${window.location.pathname}#/join/${effectiveInviteCode}${qs ? `?${qs}` : ''}`;
   };
 
   const inviteLink = buildInviteLink();
@@ -40,7 +53,11 @@ export const EditorialAddMembersScreen: React.FC = () => {
   const copyInviteLink = () => {
     navigator.clipboard.writeText(inviteLink);
     setCopied(true);
-    setSuccessMsg('INVITATION LINK COPIED TO CLIPBOARD');
+    setSuccessMsg(
+      activeCircle
+        ? `${activeCircle.name} INVITATION LINK COPIED TO CLIPBOARD`
+        : 'INVITATION LINK COPIED TO CLIPBOARD'
+    );
     setTimeout(() => {
       setCopied(false);
       setSuccessMsg(null);
@@ -52,7 +69,9 @@ export const EditorialAddMembersScreen: React.FC = () => {
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
-      const newCode = await regenerateInviteCode();
+      const newCode = activeCircle
+        ? await regenerateCircleInvite(activeCircle.id)
+        : await regenerateInviteCode();
       setSuccessMsg(`GENERATED NEW INVITE CODE: ${newCode}`);
     } catch (err: any) {
       setErrorMsg(err.message || 'FAILED TO REGENERATE CODE');
@@ -105,6 +124,23 @@ export const EditorialAddMembersScreen: React.FC = () => {
     setTimeout(() => setSuccessMsg(null), 2500);
   };
 
+  const handleToggleCircleMember = async (playerId: string, displayName: string, isMember: boolean) => {
+    if (!activeCircle) return;
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      if (isMember) {
+        await removeCircleMember(activeCircle.id, playerId);
+        setSuccessMsg(`REMOVED ${displayName.toUpperCase()} FROM ${activeCircle.name}`);
+      } else {
+        await addCircleMember(activeCircle.id, playerId);
+        setSuccessMsg(`ADDED ${displayName.toUpperCase()} TO ${activeCircle.name}`);
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || 'FAILED TO UPDATE CIRCLE MEMBERSHIP');
+    }
+  };
+
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-fadeIn">
       {/* Editorial Header */}
@@ -138,15 +174,15 @@ export const EditorialAddMembersScreen: React.FC = () => {
         <div className="flex items-center justify-between border-b-2 border-deep-black pb-2">
           <div>
             <span className="font-mono text-[10px] font-black uppercase text-deep-black/60">
-              APP-WIDE INVITATION
+              {activeCircle ? `CIRCLE INVITATION • ${activeCircle.name}` : 'APP-WIDE INVITATION'}
             </span>
             <h2 className="font-display font-black text-xl uppercase tracking-tight">
-              INVITE NEW PLAYER
+              {activeCircle ? `INVITE TO ${activeCircle.name}` : 'INVITE NEW PLAYER'}
             </h2>
           </div>
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs font-black uppercase bg-primary px-2.5 py-1 border border-deep-black shadow-brutal-sm">
-              CODE: {inviteCode}
+              CODE: {effectiveInviteCode}
             </span>
             <button
               type="button"
@@ -161,7 +197,9 @@ export const EditorialAddMembersScreen: React.FC = () => {
         </div>
 
         <p className="font-mono text-xs uppercase text-deep-black/80 leading-relaxed">
-          Send this URL to your friend. They can open it, enter their name &amp; username, set a password, and join immediately.
+          {activeCircle
+            ? `Send this URL to a friend. They can open it, set a password (or sign in), and join ${activeCircle.name} immediately.`
+            : 'Send this URL to your friend. They can open it, enter their name & username, set a password, and join immediately.'}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -239,15 +277,18 @@ export const EditorialAddMembersScreen: React.FC = () => {
         </form>
       </div>
 
-      {/* Players Directory */}
+      {/* Players Directory & Circle Membership */}
       <div className="border-4 border-deep-black bg-warm-cream shadow-brutal-lg overflow-hidden">
-        <div className="p-4 sm:p-5 border-b-4 border-deep-black bg-primary flex items-center justify-between">
-          <h3 className="font-display font-black text-xl uppercase tracking-tight text-deep-black">
-            PLAYERS ({players.length})
+        <div className="p-4 sm:p-5 border-b-4 border-deep-black bg-primary flex items-center justify-between gap-2">
+          <h3 className="font-display font-black text-xl uppercase tracking-tight text-deep-black flex items-center gap-2">
+            <Users className="w-5 h-5" />
+            <span>PLAYERS ({allPlayers.length})</span>
           </h3>
-          <span className="font-mono text-xs uppercase text-deep-black/70">
-            REGISTERED IN APP
-          </span>
+          {activeCircle && (
+            <span className="font-mono text-[10px] font-black uppercase bg-deep-black text-primary px-2.5 py-1 border border-deep-black">
+              CIRCLE: {activeCircle.name} ({players.length})
+            </span>
+          )}
         </div>
 
         {isSuperAdmin && activeReset && (
@@ -292,45 +333,76 @@ export const EditorialAddMembersScreen: React.FC = () => {
         )}
 
         <div className="divide-y-2 divide-deep-black">
-          {players.map(player => (
-            <div
-              key={player.id}
-              className="p-4 px-5 flex items-center justify-between gap-3 hover:bg-white transition"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <PlayerAvatar
-                  displayName={player.display_name}
-                  avatarUrl={player.avatar_url}
-                  size="sm"
-                />
-                <div className="min-w-0">
-                  <span className="font-display font-black text-base uppercase text-deep-black">
-                    {player.display_name}
-                  </span>
-                  {player.id === user?.id && (
-                    <span className="ml-2 font-mono text-[9px] font-black uppercase bg-primary text-deep-black px-1.5 py-0.5 border border-deep-black">
-                      YOU
+          {allPlayers.map(player => {
+            const isInActiveCircle = activeCircle
+              ? (activeCircle.member_ids || []).includes(player.id)
+              : true;
+            return (
+              <div
+                key={player.id}
+                className="p-4 px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-white transition"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <PlayerAvatar
+                    displayName={player.display_name}
+                    avatarUrl={player.avatar_url}
+                    size="sm"
+                  />
+                  <div className="min-w-0">
+                    <span className="font-display font-black text-base uppercase text-deep-black">
+                      {player.display_name}
                     </span>
+                    {player.id === user?.id && (
+                      <span className="ml-2 font-mono text-[9px] font-black uppercase bg-primary text-deep-black px-1.5 py-0.5 border border-deep-black">
+                        YOU
+                      </span>
+                    )}
+                    <p className="font-mono text-[10px] uppercase text-deep-black/60 truncate">
+                      @{player.email?.split('@')[0] || 'player'} • JOINED {formatDate(player.created_at)}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 sm:shrink-0 pl-11 sm:pl-0">
+                  {activeCircle && player.id !== user?.id && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleCircleMember(player.id, player.display_name, isInActiveCircle)}
+                      title={isInActiveCircle ? `Remove from ${activeCircle.name}` : `Add to ${activeCircle.name}`}
+                      className={`py-1.5 px-2.5 border-2 border-deep-black font-mono text-[10px] font-black uppercase tracking-wider shadow-brutal-sm cursor-pointer transition inline-flex items-center gap-1 ${
+                        isInActiveCircle
+                          ? 'bg-deep-black text-primary hover:bg-neutral-800'
+                          : 'bg-white text-deep-black hover:bg-primary'
+                      }`}
+                    >
+                      {isInActiveCircle ? (
+                        <>
+                          <UserMinus className="w-3 h-3" />
+                          <span>IN CIRCLE</span>
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus className="w-3 h-3" />
+                          <span>ADD</span>
+                        </>
+                      )}
+                    </button>
                   )}
-                  <p className="font-mono text-[10px] uppercase text-deep-black/60 truncate">
-                    @{player.email?.split('@')[0] || 'player'} • JOINED {formatDate(player.created_at)}
-                  </p>
+                  {isSuperAdmin && (
+                    <button
+                      type="button"
+                      disabled={generatingResetFor === player.id}
+                      onClick={() => handleGenerateResetCode(player.id, player.display_name, player.email)}
+                      title="Generate one-time password reset code"
+                      className="py-1.5 px-3 bg-white hover:bg-deep-black hover:text-primary border-2 border-deep-black font-mono text-[10px] font-black uppercase tracking-wider shadow-brutal-sm cursor-pointer transition inline-flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <KeyRound className="w-3 h-3" />
+                      <span>{generatingResetFor === player.id ? 'GENERATING...' : 'RESET PW'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
-              {isSuperAdmin && (
-                <button
-                  type="button"
-                  disabled={generatingResetFor === player.id}
-                  onClick={() => handleGenerateResetCode(player.id, player.display_name, player.email)}
-                  title="Generate one-time password reset code"
-                  className="py-1.5 px-3 bg-white hover:bg-deep-black hover:text-primary border-2 border-deep-black font-mono text-[10px] font-black uppercase tracking-wider shadow-brutal-sm cursor-pointer transition shrink-0 inline-flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  <KeyRound className="w-3 h-3" />
-                  <span>{generatingResetFor === player.id ? 'GENERATING...' : 'RESET PW'}</span>
-                </button>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

@@ -1,7 +1,9 @@
-import { Profile, Game, Session, SessionResult, SessionVote, AuditLog, LeaderboardEntry } from '../types/database';
+import { Profile, Circle, CircleMember, Game, Session, SessionResult, SessionVote, AuditLog, LeaderboardEntry } from '../types/database';
 
 export interface MockState {
   profiles: Profile[];
+  circles: Circle[];
+  circleMembers: CircleMember[];
   games: Game[];
   appInviteCode: string;
   sessions: Session[];
@@ -48,6 +50,32 @@ const INITIAL_PROFILES: Profile[] = [
   },
 ];
 
+const INITIAL_CIRCLES: Circle[] = [
+  {
+    id: 'c-friends',
+    name: 'FRIENDS',
+    invite_code: 'FRIENDS8',
+    created_by: 'u-alex',
+    created_at: new Date(Date.now() - 30 * 86400000).toISOString(),
+  },
+  {
+    id: 'c-family',
+    name: 'FAMILY',
+    invite_code: 'FAMILY26',
+    created_by: 'u-alex',
+    created_at: new Date(Date.now() - 20 * 86400000).toISOString(),
+  },
+];
+
+const INITIAL_CIRCLE_MEMBERS: CircleMember[] = [
+  { id: 'cm-1', circle_id: 'c-friends', user_id: 'u-alex', role: 'admin', joined_at: new Date(Date.now() - 30 * 86400000).toISOString() },
+  { id: 'cm-2', circle_id: 'c-friends', user_id: 'u-rahim', role: 'member', joined_at: new Date(Date.now() - 28 * 86400000).toISOString() },
+  { id: 'cm-3', circle_id: 'c-friends', user_id: 'u-sakib', role: 'member', joined_at: new Date(Date.now() - 25 * 86400000).toISOString() },
+  { id: 'cm-4', circle_id: 'c-friends', user_id: 'u-tanvir', role: 'member', joined_at: new Date(Date.now() - 20 * 86400000).toISOString() },
+  { id: 'cm-5', circle_id: 'c-family', user_id: 'u-alex', role: 'admin', joined_at: new Date(Date.now() - 20 * 86400000).toISOString() },
+  { id: 'cm-6', circle_id: 'c-family', user_id: 'u-rahim', role: 'member', joined_at: new Date(Date.now() - 20 * 86400000).toISOString() },
+];
+
 const INITIAL_GAMES: Game[] = [
   {
     id: 'game-uno',
@@ -71,10 +99,12 @@ const INITIAL_GAMES: Game[] = [
 
 const S1_ID = 's-nov24';
 const S2_ID = 's-nov30-pending';
+const S3_ID = 's-family-dart';
 
 const INITIAL_SESSIONS: Session[] = [
   {
     id: S1_ID,
+    circle_id: 'c-friends',
     game_id: 'game-uno',
     session_date: '2026-11-24',
     created_by: 'u-alex',
@@ -86,6 +116,7 @@ const INITIAL_SESSIONS: Session[] = [
   },
   {
     id: S2_ID,
+    circle_id: 'c-friends',
     game_id: 'game-uno',
     session_date: '2026-11-30',
     created_by: 'u-alex',
@@ -94,6 +125,18 @@ const INITIAL_SESSIONS: Session[] = [
     rejection_reason: null,
     submitted_at: new Date(Date.now() - 3 * 3600000).toISOString(),
     updated_at: new Date(Date.now() - 3 * 3600000).toISOString(),
+  },
+  {
+    id: S3_ID,
+    circle_id: 'c-family',
+    game_id: 'game-dart',
+    session_date: '2026-12-01',
+    created_by: 'u-alex',
+    total_matches: 6,
+    status: 'approved',
+    rejection_reason: null,
+    submitted_at: new Date(Date.now() - 2 * 86400000).toISOString(),
+    updated_at: new Date(Date.now() - 2 * 86400000).toISOString(),
   },
 ];
 
@@ -107,6 +150,9 @@ const INITIAL_RESULTS: SessionResult[] = [
   { id: 'r6', session_id: S2_ID, user_id: 'u-rahim', wins: 3 },
   { id: 'r7', session_id: S2_ID, user_id: 'u-sakib', wins: 2 },
   { id: 'r8', session_id: S2_ID, user_id: 'u-tanvir', wins: 1 },
+
+  { id: 'r9', session_id: S3_ID, user_id: 'u-rahim', wins: 4 },
+  { id: 'r10', session_id: S3_ID, user_id: 'u-alex', wins: 2 },
 ];
 
 const INITIAL_VOTES: SessionVote[] = [
@@ -149,6 +195,8 @@ export class MockStorageEngine {
     if (!raw) {
       const initial: MockState = {
         profiles: INITIAL_PROFILES,
+        circles: INITIAL_CIRCLES,
+        circleMembers: INITIAL_CIRCLE_MEMBERS,
         games: INITIAL_GAMES,
         appInviteCode: 'LEEDR2026',
         sessions: INITIAL_SESSIONS,
@@ -160,10 +208,26 @@ export class MockStorageEngine {
       return initial;
     }
     try {
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw) as MockState;
+      if (!parsed.circles || !parsed.circleMembers) {
+        parsed.circles = INITIAL_CIRCLES;
+        parsed.circleMembers = INITIAL_CIRCLE_MEMBERS;
+        parsed.sessions = (parsed.sessions || []).map(s => ({ ...s, circle_id: s.circle_id || 'c-friends' }));
+        parsed.auditLogs = (parsed.auditLogs || []).map(l => ({ ...l, circle_id: l.circle_id || 'c-friends' }));
+        this.saveState(parsed);
+      } else if (parsed.circles.some(c => !c.invite_code)) {
+        parsed.circles = parsed.circles.map(c => ({
+          ...c,
+          invite_code: c.invite_code || Math.random().toString(36).substring(2, 10).toUpperCase(),
+        }));
+        this.saveState(parsed);
+      }
+      return parsed;
     } catch {
       return {
         profiles: INITIAL_PROFILES,
+        circles: INITIAL_CIRCLES,
+        circleMembers: INITIAL_CIRCLE_MEMBERS,
         games: INITIAL_GAMES,
         appInviteCode: 'LEEDR2026',
         sessions: INITIAL_SESSIONS,
@@ -230,6 +294,134 @@ export class MockStorageEngine {
     throw new Error('Profile not found');
   }
 
+  // --- Circles ---
+  static getCircles(userId: string): Circle[] {
+    const state = this.getState();
+    const myCircleIds = new Set(
+      state.circleMembers.filter(m => m.user_id === userId).map(m => m.circle_id)
+    );
+    return state.circles
+      .filter(c => myCircleIds.has(c.id))
+      .map(c => ({
+        ...c,
+        member_ids: state.circleMembers.filter(m => m.circle_id === c.id).map(m => m.user_id),
+      }));
+  }
+
+  static createCircle(name: string, creatorId: string, memberIds: string[] = []): Circle {
+    const cleaned = name.trim();
+    if (!cleaned) throw new Error('Circle name is required');
+    const state = this.getState();
+    const id = 'c-' + Math.random().toString(36).substring(2, 9);
+    const now = new Date().toISOString();
+    const circle: Circle = {
+      id,
+      name: cleaned.toUpperCase(),
+      invite_code: Math.random().toString(36).substring(2, 10).toUpperCase(),
+      created_by: creatorId,
+      created_at: now,
+    };
+    state.circles.push(circle);
+    const uniqueMembers = Array.from(new Set([creatorId, ...memberIds]));
+    for (const uid of uniqueMembers) {
+      state.circleMembers.push({
+        id: 'cm-' + Math.random().toString(36).substring(2, 9),
+        circle_id: id,
+        user_id: uid,
+        role: uid === creatorId ? 'admin' : 'member',
+        joined_at: now,
+      });
+    }
+    this.saveState(state);
+    return { ...circle, member_ids: uniqueMembers };
+  }
+
+  static addCircleMember(circleId: string, userId: string): void {
+    const state = this.getState();
+    const exists = state.circleMembers.some(m => m.circle_id === circleId && m.user_id === userId);
+    if (!exists) {
+      state.circleMembers.push({
+        id: 'cm-' + Math.random().toString(36).substring(2, 9),
+        circle_id: circleId,
+        user_id: userId,
+        role: 'member',
+        joined_at: new Date().toISOString(),
+      });
+      this.saveState(state);
+    }
+  }
+
+  static removeCircleMember(circleId: string, userId: string): void {
+    const state = this.getState();
+    state.circleMembers = state.circleMembers.filter(
+      m => !(m.circle_id === circleId && m.user_id === userId)
+    );
+    this.saveState(state);
+  }
+
+  static regenerateCircleInvite(circleId: string): string {
+    const state = this.getState();
+    const circle = state.circles.find(c => c.id === circleId);
+    if (!circle) throw new Error('Circle not found');
+    const newCode = Math.random().toString(36).substring(2, 10).toUpperCase();
+    circle.invite_code = newCode;
+    this.saveState(state);
+    return newCode;
+  }
+
+  static getInviteCircleName(code: string): string | null {
+    const cleaned = code.trim().toUpperCase();
+    const circle = this.getState().circles.find(c => c.invite_code?.toUpperCase() === cleaned);
+    return circle ? circle.name : null;
+  }
+
+  static joinCircleByInvite(code: string, userId: string): string | null {
+    const cleaned = code.trim().toUpperCase();
+    const state = this.getState();
+    const circle = state.circles.find(c => c.invite_code?.toUpperCase() === cleaned);
+    if (!circle) return null;
+    const exists = state.circleMembers.some(m => m.circle_id === circle.id && m.user_id === userId);
+    if (!exists) {
+      state.circleMembers.push({
+        id: 'cm-' + Math.random().toString(36).substring(2, 9),
+        circle_id: circle.id,
+        user_id: userId,
+        role: 'member',
+        joined_at: new Date().toISOString(),
+      });
+      this.saveState(state);
+    }
+    return circle.id;
+  }
+
+  static getPublicCircleData(circleId: string): {
+    id: string;
+    name: string;
+    memberCount: number;
+    games: Game[];
+    players: Profile[];
+    sessions: Session[];
+  } | null {
+    const state = this.getState();
+    const circle = state.circles.find(c => c.id === circleId);
+    if (!circle) return null;
+
+    const memberIds = new Set(
+      state.circleMembers.filter(m => m.circle_id === circleId).map(m => m.user_id)
+    );
+    const players = state.profiles.filter(p => memberIds.has(p.id));
+    const sessions = this.getSessions('all', circleId).filter(s => s.status === 'approved');
+
+    return {
+      id: circle.id,
+      name: circle.name,
+      memberCount: players.length,
+      games: state.games,
+      players,
+      sessions,
+    };
+  }
+
   // --- Games & App Invite ---
   static getGames(): Game[] {
     return this.getState().games;
@@ -248,7 +440,12 @@ export class MockStorageEngine {
   }
 
   static verifyInviteCode(code: string): boolean {
-    return this.getState().appInviteCode.toUpperCase() === code.trim().toUpperCase();
+    const cleaned = code.trim().toUpperCase();
+    const state = this.getState();
+    return (
+      state.appInviteCode.toUpperCase() === cleaned ||
+      state.circles.some(c => c.invite_code?.toUpperCase() === cleaned)
+    );
   }
 
   static createGame(name: string, userId: string): Game {
@@ -265,10 +462,10 @@ export class MockStorageEngine {
   }
 
   // --- Sessions ---
-  static getSessions(gameId?: string): Session[] {
+  static getSessions(gameId?: string, circleId?: string | null): Session[] {
     const state = this.getState();
     const sessions = state.sessions
-      .filter(s => !gameId || gameId === 'all' || s.game_id === gameId)
+      .filter(s => (!gameId || gameId === 'all' || s.game_id === gameId) && (!circleId || s.circle_id === circleId))
       .sort((a, b) => new Date(b.session_date).getTime() - new Date(a.session_date).getTime());
 
     return sessions.map(s => {
@@ -328,7 +525,8 @@ export class MockStorageEngine {
     gameId: string,
     creatorId: string,
     sessionDate: string,
-    results: { userId: string; wins: number }[]
+    results: { userId: string; wins: number }[],
+    circleId?: string | null
   ): Session {
     if (results.length < 2) throw new Error('At least 2 participants required');
 
@@ -338,6 +536,7 @@ export class MockStorageEngine {
     const sessionId = 's-' + Math.random().toString(36).substring(2, 9);
     const newSession: Session = {
       id: sessionId,
+      circle_id: circleId || null,
       game_id: gameId,
       session_date: sessionDate,
       created_by: creatorId,
@@ -538,10 +737,10 @@ export class MockStorageEngine {
     return ranked;
   }
 
-  static getAuditLogs(gameId?: string): AuditLog[] {
+  static getAuditLogs(gameId?: string, circleId?: string | null): AuditLog[] {
     const state = this.getState();
     return state.auditLogs
-      .filter(l => !gameId || gameId === 'all' || l.game_id === gameId)
+      .filter(l => (!gameId || gameId === 'all' || l.game_id === gameId) && (!circleId || l.circle_id === circleId))
       .map(l => ({
         ...l,
         profile: state.profiles.find(p => p.id === l.user_id),

@@ -16,6 +16,24 @@ export interface Profile {
   updated_at: string;
 }
 
+export interface Circle {
+  id: string;
+  name: string;
+  invite_code?: string;
+  created_by: string | null;
+  created_at: string;
+  member_ids?: string[];
+}
+
+export interface CircleMember {
+  id: string;
+  circle_id: string;
+  user_id: string;
+  role: 'admin' | 'member';
+  joined_at: string;
+  profile?: Profile;
+}
+
 export interface Game {
   id: string;
   name: string;
@@ -27,6 +45,7 @@ export type SessionStatus = 'pending' | 'approved' | 'rejected';
 
 export interface Session {
   id: string;
+  circle_id?: string | null;
   game_id: string;
   session_date: string; // YYYY-MM-DD
   created_by: string;
@@ -63,6 +82,7 @@ export interface SessionVote {
 
 export interface AuditLog {
   id: string;
+  circle_id?: string | null;
   game_id: string | null;
   session_id: string | null;
   user_id: string;

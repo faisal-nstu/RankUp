@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PlusCircle, CheckSquare, Clock } from 'lucide-react';
+import { PlusCircle, CheckSquare, Clock, Share2, Check } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
 import { StatCard } from '../components/ui/StatCard';
@@ -11,6 +11,7 @@ import { formatDate } from '../lib/utils';
 export const EditorialDashboardScreen: React.FC = () => {
   const { user } = useAuth();
   const {
+    activeCircle,
     games,
     sessions,
     getLeaderboard,
@@ -20,6 +21,15 @@ export const EditorialDashboardScreen: React.FC = () => {
 
   const [selectedGameId, setSelectedGameId] = useState<string | 'all'>('all');
   const [viewMode, setViewMode] = useState<'wins' | 'percentage'>('wins');
+  const [copiedShare, setCopiedShare] = useState(false);
+
+  const handleShareLeaderboard = () => {
+    if (!activeCircle) return;
+    const shareUrl = `${window.location.origin}${window.location.pathname}#/share/${activeCircle.id}`;
+    navigator.clipboard.writeText(shareUrl);
+    setCopiedShare(true);
+    setTimeout(() => setCopiedShare(false), 2000);
+  };
 
   const currentLeaderboard = getLeaderboard(selectedGameId);
 
@@ -70,39 +80,54 @@ export const EditorialDashboardScreen: React.FC = () => {
 
       {/* Main Leaderboard Box (matching wireframe) */}
       <section className="border-4 border-deep-black bg-transparent p-5 sm:p-6 shadow-brutal-lg space-y-5">
-        {/* Top Row: LEADERBOARD title + # / % Toggle at top right */}
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display font-black text-2xl sm:text-3xl uppercase tracking-tighter text-deep-black">
+        {/* Top Row: LEADERBOARD title + Share & # / % Toggle at top right */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display font-black text-xl sm:text-3xl uppercase tracking-tighter text-deep-black">
             LEADERBOARD
           </h2>
 
-          {/* Obvious # / % Segmented Toggle */}
-          <button
-            type="button"
-            onClick={() => setViewMode(prev => (prev === 'wins' ? 'percentage' : 'wins'))}
-            aria-label="Toggle between win count (#) and win percentage (%)"
-            title="Click to toggle between # wins and % win rate"
-            className="flex items-center border-2 border-deep-black bg-deep-black p-0.5 shadow-brutal-sm cursor-pointer select-none active:translate-y-0.5 transition-all"
-          >
-            <span
-              className={`px-2.5 py-1 font-mono text-xs sm:text-sm font-black transition-colors ${
-                viewMode === 'wins'
-                  ? 'bg-primary text-deep-black'
-                  : 'bg-deep-black text-white/60 hover:text-white'
-              }`}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {activeCircle && (
+              <button
+                type="button"
+                onClick={handleShareLeaderboard}
+                aria-label={`Copy public leaderboard link for ${activeCircle.name}`}
+                title={`Copy public leaderboard link for ${activeCircle.name}`}
+                className="p-2 sm:px-2.5 sm:py-1.5 border-2 border-deep-black bg-warm-cream hover:bg-deep-black hover:text-primary text-deep-black font-mono text-xs font-black uppercase tracking-wider shadow-brutal-sm cursor-pointer transition inline-flex items-center gap-1"
+              >
+                {copiedShare ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">{copiedShare ? 'COPIED' : 'SHARE'}</span>
+              </button>
+            )}
+
+            {/* Obvious # / % Segmented Toggle */}
+            <button
+              type="button"
+              onClick={() => setViewMode(prev => (prev === 'wins' ? 'percentage' : 'wins'))}
+              aria-label="Toggle between win count (#) and win percentage (%)"
+              title="Click to toggle between # wins and % win rate"
+              className="flex items-center border-2 border-deep-black bg-deep-black p-0.5 shadow-brutal-sm cursor-pointer select-none active:translate-y-0.5 transition-all"
             >
-              #
-            </span>
-            <span
-              className={`px-2.5 py-1 font-mono text-xs sm:text-sm font-black transition-colors ${
-                viewMode === 'percentage'
-                  ? 'bg-primary text-deep-black'
-                  : 'bg-deep-black text-white/60 hover:text-white'
-              }`}
-            >
-              %
-            </span>
-          </button>
+              <span
+                className={`px-2.5 py-1 font-mono text-xs sm:text-sm font-black transition-colors ${
+                  viewMode === 'wins'
+                    ? 'bg-primary text-deep-black'
+                    : 'bg-deep-black text-white/60 hover:text-white'
+                }`}
+              >
+                #
+              </span>
+              <span
+                className={`px-2.5 py-1 font-mono text-xs sm:text-sm font-black transition-colors ${
+                  viewMode === 'percentage'
+                    ? 'bg-primary text-deep-black'
+                    : 'bg-deep-black text-white/60 hover:text-white'
+                }`}
+              >
+                %
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Game / League Selection Boxes: ALL + each game */}
