@@ -12,6 +12,7 @@ import { EditorialPlayerProfileScreen } from './screens/EditorialPlayerProfileSc
 import { EditorialAddMembersScreen } from './screens/EditorialAddMembersScreen';
 import { EditorialSessionDetailScreen } from './screens/EditorialSessionDetailScreen';
 import { JoinGroupScreen } from './screens/JoinGroupScreen';
+import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
 
 export const App: React.FC = () => {
   return (
@@ -21,6 +22,7 @@ export const App: React.FC = () => {
           <GroupProvider>
             <Routes>
               <Route path="/join/:code" element={<JoinGroupScreen />} />
+              <Route path="/reset-password" element={<ResetPasswordScreen />} />
               <Route path="/" element={<Layout />}>
                 <Route index element={<EditorialDashboardScreen />} />
                 <Route path="record" element={<EditorialRecordSessionScreen />} />

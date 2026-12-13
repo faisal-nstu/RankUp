@@ -8,9 +8,12 @@ interface AuthContextType {
   user: Profile | null;
   loading: boolean;
   isMockAuth: boolean;
+  isSuperAdmin: boolean;
   signInWithGoogle: () => Promise<void>;
   signInWithUsername: (username: string, password: string) => Promise<void>;
   signUpWithUsername: (username: string, password: string, displayName: string) => Promise<void>;
+  createPasswordResetCode: (targetUserId: string) => Promise<string>;
+  resetPasswordWithCode: (username: string, code: string, newPassword: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (name: string, avatarUrl?: string) => Promise<void>;
   switchMockUser: (userId: string) => void;
@@ -190,6 +193,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
+  const createPasswordResetCode = async (targetUserId: string): Promise<string> => {
+    if (!user?.is_super_admin) {
+      throw new Error('Only the superadmin can generate password reset codes.');
+    }
+
+    if (!isSupabaseConfigured) {
+      return MockStorageEngine.createPasswordResetCode(targetUserId, user.id);
+    }
+
+    const { data, error } = await supabase.rpc('create_password_reset_code', {
+      p_target_user_id: targetUserId,
+    });
+    if (error) throw error;
+    return data as string;
+  };
+
+  const resetPasswordWithCode = async (
+    username: string,
+    code: string,
+    newPassword: string
+  ): Promise<void> => {
+    const validationErr = validateUsername(username);
+    if (validationErr) throw new Error(validationErr);
+    if (!code.trim()) throw new Error('Reset code is required.');
+    if (newPassword.length < 6) throw new Error('Password must be at least 6 characters.');
+
+    if (!isSupabaseConfigured) {
+      MockStorageEngine.resetPasswordWithCode(username, code, newPassword);
+      return;
+    }
+
+    const { error } = await supabase.rpc('reset_password_with_code', {
+      p_username: username.trim().toLowerCase(),
+      p_code: code.trim().toUpperCase(),
+      p_new_password: newPassword,
+    });
+    if (error) throw error;
+  };
+
   const signOut = async () => {
     if (!isSupabaseConfigured) {
       setUser(null);
@@ -239,9 +281,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         loading,
         isMockAuth,
+        isSuperAdmin: Boolean(user?.is_super_admin),
         signInWithGoogle,
         signInWithUsername,
         signUpWithUsername,
+        createPasswordResetCode,
+        resetPasswordWithCode,
         signOut,
         updateProfile,
         switchMockUser,

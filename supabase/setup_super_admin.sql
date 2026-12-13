@@ -32,10 +32,11 @@ BEGIN
     RAISE EXCEPTION 'User %@unoleague.local not found in auth.users. Complete Step 1 first.', v_username;
   END IF;
 
-  INSERT INTO public.profiles (id, email, display_name)
-  VALUES (v_user_id, lower(v_username) || '@unoleague.local', v_display_name)
+  INSERT INTO public.profiles (id, email, display_name, is_super_admin)
+  VALUES (v_user_id, lower(v_username) || '@unoleague.local', v_display_name, true)
   ON CONFLICT (id) DO UPDATE SET
     display_name = EXCLUDED.display_name,
+    is_super_admin = true,
     updated_at = timezone('utc'::text, now());
 
   IF NOT EXISTS (SELECT 1 FROM public.games) THEN

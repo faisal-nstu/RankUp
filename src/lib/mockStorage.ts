@@ -1,4 +1,4 @@
-import { Profile, Game, Session, SessionResult, SessionVote, AuditLog, LeaderboardEntry, PlayerStats } from '../types/database';
+import { Profile, Game, Session, SessionResult, SessionVote, AuditLog, LeaderboardEntry } from '../types/database';
 
 export interface MockState {
   profiles: Profile[];
@@ -18,6 +18,7 @@ const INITIAL_PROFILES: Profile[] = [
     email: 'alex@unoleague.local',
     display_name: 'Alex',
     avatar_url: 'https://api.dicebear.com/7.x/bottts/svg?seed=Alex',
+    is_super_admin: true,
     created_at: new Date(Date.now() - 30 * 86400000).toISOString(),
     updated_at: new Date().toISOString(),
   },
@@ -545,5 +546,61 @@ export class MockStorageEngine {
         ...l,
         profile: state.profiles.find(p => p.id === l.user_id),
       }));
+  }
+
+  // --- Mock Password Reset Codes ---
+  private static readonly RESET_TOKENS_KEY = 'uno_league_mock_reset_tokens_v1';
+
+  static createPasswordResetCode(targetUserId: string, callerUserId?: string): string {
+    if (callerUserId) {
+      const caller = this.getProfile(callerUserId);
+      if (!caller?.is_super_admin) {
+        throw new Error('Only the superadmin can generate password reset codes.');
+      }
+    }
+    const profile = this.getProfile(targetUserId);
+    if (!profile) {
+      throw new Error('Player not found');
+    }
+
+    const raw = localStorage.getItem(this.RESET_TOKENS_KEY);
+    const tokens: Array<{ userId: string; code: string; expiresAt: number }> = raw ? JSON.parse(raw) : [];
+    const filtered = tokens.filter(t => t.userId !== targetUserId);
+
+    const code = Math.random().toString(16).substring(2, 10).toUpperCase().padEnd(8, '0');
+    filtered.push({
+      userId: targetUserId,
+      code,
+      expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+    });
+    localStorage.setItem(this.RESET_TOKENS_KEY, JSON.stringify(filtered));
+    return code;
+  }
+
+  static resetPasswordWithCode(username: string, code: string, newPassword: string): void {
+    const cleanedCode = code.trim().toUpperCase();
+    if (!cleanedCode) {
+      throw new Error('Reset code is required.');
+    }
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error('Password must be at least 6 characters.');
+    }
+
+    const profile = this.findProfileByUsername(username);
+    if (!profile) {
+      throw new Error('Invalid or expired reset code.');
+    }
+
+    const raw = localStorage.getItem(this.RESET_TOKENS_KEY);
+    const tokens: Array<{ userId: string; code: string; expiresAt: number }> = raw ? JSON.parse(raw) : [];
+    const idx = tokens.findIndex(
+      t => t.userId === profile.id && t.code === cleanedCode && t.expiresAt > Date.now()
+    );
+    if (idx === -1) {
+      throw new Error('Invalid or expired reset code.');
+    }
+
+    tokens.splice(idx, 1);
+    localStorage.setItem(this.RESET_TOKENS_KEY, JSON.stringify(tokens));
   }
 }

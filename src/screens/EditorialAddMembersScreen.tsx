@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Plus, Gamepad2, RefreshCw } from 'lucide-react';
+import { Check, Plus, Gamepad2, RefreshCw, KeyRound, Copy } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
 import { formatDate } from '../lib/utils';
@@ -7,11 +7,19 @@ import { PrimaryButton } from '../components/ui/PrimaryButton';
 import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 
 export const EditorialAddMembersScreen: React.FC = () => {
-  const { user } = useAuth();
+  const { user, isSuperAdmin, createPasswordResetCode } = useAuth();
   const { games, players, inviteCode, createGame, regenerateInviteCode } = useGroup();
 
   const [copied, setCopied] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
+  const [generatingResetFor, setGeneratingResetFor] = useState<string | null>(null);
+  const [activeReset, setActiveReset] = useState<{
+    userId: string;
+    displayName: string;
+    username: string;
+    code: string;
+    link: string;
+  } | null>(null);
   const [friendName, setFriendName] = useState('');
   const [friendUsername, setFriendUsername] = useState('');
   const [newGameName, setNewGameName] = useState('');
@@ -65,6 +73,36 @@ export const EditorialAddMembersScreen: React.FC = () => {
     } catch (err: any) {
       setErrorMsg(err.message || 'FAILED TO ADD GAME');
     }
+  };
+
+  const handleGenerateResetCode = async (playerId: string, displayName: string, email: string | null) => {
+    setGeneratingResetFor(playerId);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const code = await createPasswordResetCode(playerId);
+      const uname = (email?.split('@')[0] || displayName).toLowerCase();
+      const params = new URLSearchParams({ username: uname, code });
+      const link = `${window.location.origin}${window.location.pathname}#/reset-password?${params.toString()}`;
+      setActiveReset({
+        userId: playerId,
+        displayName,
+        username: uname,
+        code,
+        link,
+      });
+      setSuccessMsg(`GENERATED 24H RESET CODE FOR ${displayName.toUpperCase()}`);
+    } catch (err: any) {
+      setErrorMsg(err.message || 'FAILED TO GENERATE RESET CODE');
+    } finally {
+      setGeneratingResetFor(null);
+    }
+  };
+
+  const copyText = (text: string, label: string) => {
+    navigator.clipboard.writeText(text);
+    setSuccessMsg(`${label} COPIED TO CLIPBOARD`);
+    setTimeout(() => setSuccessMsg(null), 2500);
   };
 
   return (
@@ -212,19 +250,60 @@ export const EditorialAddMembersScreen: React.FC = () => {
           </span>
         </div>
 
+        {isSuperAdmin && activeReset && (
+          <div className="p-4 sm:p-5 border-b-4 border-deep-black bg-white space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="font-mono text-[10px] font-black uppercase tracking-wider text-deep-black/60">
+                  ONE-TIME RESET CODE (EXPIRES IN 24H)
+                </p>
+                <p className="font-display font-black text-base uppercase text-deep-black">
+                  {activeReset.displayName} (@{activeReset.username})
+                </p>
+              </div>
+              <span className="font-mono text-sm font-black uppercase bg-primary text-deep-black px-3 py-1 border-2 border-deep-black shadow-brutal-sm">
+                {activeReset.code}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => copyText(activeReset.code, 'RESET CODE')}
+                className="py-2 px-3 bg-deep-black text-primary hover:bg-neutral-900 border-2 border-deep-black font-display font-black text-xs uppercase tracking-wider shadow-brutal-sm cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" /> COPY CODE
+              </button>
+              <button
+                type="button"
+                onClick={() => copyText(activeReset.link, 'RESET LINK')}
+                className="py-2 px-3 bg-warm-cream text-deep-black hover:bg-primary border-2 border-deep-black font-display font-black text-xs uppercase tracking-wider shadow-brutal-sm cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" /> COPY RESET LINK
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveReset(null)}
+                className="py-2 px-3 bg-white text-deep-black/70 hover:text-deep-black border-2 border-deep-black font-mono font-black text-xs uppercase cursor-pointer ml-auto"
+              >
+                DISMISS
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="divide-y-2 divide-deep-black">
           {players.map(player => (
             <div
               key={player.id}
-              className="p-4 px-5 flex items-center justify-between hover:bg-white transition"
+              className="p-4 px-5 flex items-center justify-between gap-3 hover:bg-white transition"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <PlayerAvatar
                   displayName={player.display_name}
                   avatarUrl={player.avatar_url}
                   size="sm"
                 />
-                <div>
+                <div className="min-w-0">
                   <span className="font-display font-black text-base uppercase text-deep-black">
                     {player.display_name}
                   </span>
@@ -233,11 +312,23 @@ export const EditorialAddMembersScreen: React.FC = () => {
                       YOU
                     </span>
                   )}
-                  <p className="font-mono text-[10px] uppercase text-deep-black/60">
+                  <p className="font-mono text-[10px] uppercase text-deep-black/60 truncate">
                     @{player.email?.split('@')[0] || 'player'} • JOINED {formatDate(player.created_at)}
                   </p>
                 </div>
               </div>
+              {isSuperAdmin && (
+                <button
+                  type="button"
+                  disabled={generatingResetFor === player.id}
+                  onClick={() => handleGenerateResetCode(player.id, player.display_name, player.email)}
+                  title="Generate one-time password reset code"
+                  className="py-1.5 px-3 bg-white hover:bg-deep-black hover:text-primary border-2 border-deep-black font-mono text-[10px] font-black uppercase tracking-wider shadow-brutal-sm cursor-pointer transition shrink-0 inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <KeyRound className="w-3 h-3" />
+                  <span>{generatingResetFor === player.id ? 'GENERATING...' : 'RESET PW'}</span>
+                </button>
+              )}
             </div>
           ))}
         </div>

@@ -6,10 +6,11 @@ A bold, mobile-first win tracker and shared leaderboard for friends who play UNO
 
 ## 🌟 Key Features
 
-1. **Invite-Only Username Authentication (No Email Required)**:
+1. **Invite-Only Username Authentication & Superadmin Password Reset (No Email Required)**:
    - No public sign-up page and no Google OAuth setup required.
    - Super Admin is created once in Supabase, and friends join via a shareable invitation URL (`#/join/:code`) where they enter their **Name**, **Username**, and **Set Password**.
    - Supports optional pre-filled `?name=...&username=...` links and on-demand invite code rotation (`↻`).
+   - **Forgot Password**: Only the Super Admin (`is_super_admin = true`) can generate a 24-hour one-time reset code/link from **Players & Games** (`RESET PW`), which players can use on the Sign In screen (`FORGOT PASSWORD?`) or via `#/reset-password`.
 
 2. **App-Wide Players & Multi-Game Leaderboard**:
    - Players join the app once and can participate in any game (`UNO`, `DART`, `29`, etc.).
@@ -49,11 +50,8 @@ A bold, mobile-first win tracker and shared leaderboard for friends who play UNO
    - **Publishable key** (`pk_...`) — or legacy `anon` public key.
 
 ### 2. Run Database Migrations
-In **Supabase Dashboard ➔ SQL Editor**, run these migration files **in order**:
-1. [`supabase/migrations/20261130000000_init_schema.sql`](supabase/migrations/20261130000000_init_schema.sql)
-2. [`supabase/migrations/20261201000000_grant_permissions.sql`](supabase/migrations/20261201000000_grant_permissions.sql)
-3. [`supabase/migrations/20261201010000_app_wide_players.sql`](supabase/migrations/20261201010000_app_wide_players.sql)
-4. [`supabase/migrations/20261201020000_drop_groups_use_games.sql`](supabase/migrations/20261201020000_drop_groups_use_games.sql)
+In **Supabase Dashboard ➔ SQL Editor**, run the single schema file:
+- [`supabase/schema.sql`](supabase/schema.sql)
 
 ### 3. Configure Email Auth & Create Super Admin
 Follow [`supabase/setup_super_admin.sql`](supabase/setup_super_admin.sql):
@@ -65,7 +63,7 @@ Follow [`supabase/setup_super_admin.sql`](supabase/setup_super_admin.sql):
 2. **Disable Email Confirmation** (so invited friends can set their password and join immediately):
    - Go to **Authentication ➔ Providers ➔ Email**.
    - Toggle **OFF** **"Confirm email"** ➔ **Save**.
-3. *(Optional)* Run [`supabase/setup_super_admin.sql`](supabase/setup_super_admin.sql) in the SQL Editor to set your Display Name and seed `UNO`, `DART`, and `29` in `public.games`.
+3. **Run [`supabase/setup_super_admin.sql`](supabase/setup_super_admin.sql)** in the SQL Editor (update `v_username` / `v_display_name` if not using `admin`) to set `is_super_admin = true` (required for generating password reset codes), set your Display Name, and seed `UNO`, `DART`, and `29` in `public.games`.
 
 ---
 

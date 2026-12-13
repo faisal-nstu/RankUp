@@ -1,7 +1,7 @@
 import React from 'react';
 import { LeaderboardEntry } from '../../types/database';
 import { PlayerAvatar } from './PlayerAvatar';
-import { Trophy, Flame, Crown } from 'lucide-react';
+import { Flame, Crown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface ChampionCardProps {

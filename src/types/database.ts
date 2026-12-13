@@ -11,6 +11,7 @@ export interface Profile {
   email: string | null;
   display_name: string;
   avatar_url: string | null;
+  is_super_admin?: boolean;
   created_at: string;
   updated_at: string;
 }

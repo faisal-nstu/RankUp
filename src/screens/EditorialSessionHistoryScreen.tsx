@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { History, Filter, ArrowRight, CheckCircle2, Clock, XCircle, ShieldAlert } from 'lucide-react';
+import { ArrowRight, ShieldAlert } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { formatDate } from '../lib/utils';
 import { SessionStatus } from '../types/database';
