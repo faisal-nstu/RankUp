@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { CheckCircle2, AlertTriangle, Lock, User as UserIcon, AtSign } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
@@ -29,6 +29,7 @@ export const JoinGroupScreen: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const hasFinalizedRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -65,24 +66,20 @@ export const JoinGroupScreen: React.FC = () => {
   }, [code, verifyInviteCode, getInviteCircleName]);
 
   useEffect(() => {
-    let active = true;
+    if (!user || !isCodeValid || success || !code || hasFinalizedRef.current) return;
+    hasFinalizedRef.current = true;
+
     const finalizeJoin = async () => {
-      if (user && isCodeValid && !success && code) {
-        try {
-          await joinCircleByInvite(code);
-        } catch (err) {
-          console.error('Could not join circle by invite:', err);
-        }
-        if (active) {
-          localStorage.removeItem(PENDING_INVITE_KEY);
-          setSuccess(true);
-        }
+      try {
+        await joinCircleByInvite(code);
+      } catch (err) {
+        console.error('Could not join circle by invite:', err);
+      } finally {
+        localStorage.removeItem(PENDING_INVITE_KEY);
+        setSuccess(true);
       }
     };
     finalizeJoin();
-    return () => {
-      active = false;
-    };
   }, [user, isCodeValid, success, code, joinCircleByInvite]);
 
   useEffect(() => {

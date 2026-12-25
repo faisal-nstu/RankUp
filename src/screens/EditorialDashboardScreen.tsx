@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PlusCircle, CheckSquare, Clock, Share2, Check } from 'lucide-react';
+import { PlusCircle, CheckSquare, Clock, Share2, Check, Image as ImageIcon, Link2 } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { StatCard } from '../components/ui/StatCard';
 import { PrimaryButton } from '../components/ui/PrimaryButton';
 import { SecondaryButton } from '../components/ui/SecondaryButton';
 import { formatDate } from '../lib/utils';
+import { renderLeaderboardCardImage, shareOrDownloadCard } from '../lib/shareCard';
 
 export const EditorialDashboardScreen: React.FC = () => {
   const { user } = useAuth();
+  const { themeOption } = useTheme();
   const {
     activeCircle,
     games,
@@ -21,13 +24,16 @@ export const EditorialDashboardScreen: React.FC = () => {
 
   const [selectedGameId, setSelectedGameId] = useState<string | 'all'>('all');
   const [viewMode, setViewMode] = useState<'wins' | 'percentage'>('wins');
+  const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [sharingImage, setSharingImage] = useState(false);
 
-  const handleShareLeaderboard = () => {
+  const handleCopyPublicLink = () => {
     if (!activeCircle) return;
     const shareUrl = `${window.location.origin}${window.location.pathname}#/share/${activeCircle.id}`;
     navigator.clipboard.writeText(shareUrl);
     setCopiedShare(true);
+    setShareMenuOpen(false);
     setTimeout(() => setCopiedShare(false), 2000);
   };
 
@@ -51,6 +57,33 @@ export const EditorialDashboardScreen: React.FC = () => {
   const recentSessions = sessions
     .filter(s => selectedGameId === 'all' || s.game_id === selectedGameId)
     .slice(0, 3);
+
+  const handleShareImageCard = async () => {
+    setSharingImage(true);
+    try {
+      const gameLabel =
+        selectedGameId === 'all'
+          ? 'ALL GAMES'
+          : games.find(g => g.id === selectedGameId)?.name || 'GAME';
+      const blob = await renderLeaderboardCardImage({
+        circleName: activeCircle?.name || 'RANKUP',
+        gameLabel,
+        viewMode,
+        entries: sortedList,
+        totalSessions: totalApprovedSessions,
+        totalMatches: totalMatchesRecorded,
+        theme: themeOption,
+      });
+      await shareOrDownloadCard(
+        blob,
+        `rankup-${(activeCircle?.name || 'leaderboard').toLowerCase()}.png`,
+        `${activeCircle?.name || 'RankUp'} Leaderboard`
+      );
+      setShareMenuOpen(false);
+    } finally {
+      setSharingImage(false);
+    }
+  };
 
   return (
     <div className="space-y-6 animate-fadeIn max-w-2xl mx-auto">
@@ -86,18 +119,40 @@ export const EditorialDashboardScreen: React.FC = () => {
             LEADERBOARD
           </h2>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {activeCircle && (
-              <button
-                type="button"
-                onClick={handleShareLeaderboard}
-                aria-label={`Copy public leaderboard link for ${activeCircle.name}`}
-                title={`Copy public leaderboard link for ${activeCircle.name}`}
-                className="p-2 sm:px-2.5 sm:py-1.5 border-2 border-deep-black bg-warm-cream hover:bg-deep-black hover:text-primary text-deep-black font-mono text-xs font-black uppercase tracking-wider shadow-brutal-sm cursor-pointer transition inline-flex items-center gap-1"
-              >
-                {copiedShare ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
-                <span className="hidden sm:inline">{copiedShare ? 'COPIED' : 'SHARE'}</span>
-              </button>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative">
+            <button
+              type="button"
+              onClick={() => setShareMenuOpen(prev => !prev)}
+              aria-label="Share leaderboard"
+              title="Share leaderboard as image or public link"
+              className="h-9 px-2.5 border-2 border-deep-black bg-warm-cream hover:bg-deep-black hover:text-primary text-deep-black font-mono text-xs font-black uppercase tracking-wider shadow-brutal-sm cursor-pointer transition inline-flex items-center gap-1.5"
+            >
+              {copiedShare ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{copiedShare ? 'COPIED' : 'SHARE'}</span>
+            </button>
+
+            {shareMenuOpen && (
+              <div className="absolute right-0 top-11 z-30 w-52 border-2 border-deep-black bg-warm-cream shadow-brutal-lg divide-y-2 divide-deep-black">
+                <button
+                  type="button"
+                  disabled={sharingImage}
+                  onClick={handleShareImageCard}
+                  className="w-full px-3 py-2.5 text-left font-mono text-xs font-black uppercase text-deep-black hover:bg-primary flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{sharingImage ? 'GENERATING...' : 'SHARE AS IMAGE'}</span>
+                </button>
+                {activeCircle && (
+                  <button
+                    type="button"
+                    onClick={handleCopyPublicLink}
+                    className="w-full px-3 py-2.5 text-left font-mono text-xs font-black uppercase text-deep-black hover:bg-primary flex items-center gap-2 cursor-pointer"
+                  >
+                    <Link2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>COPY PUBLIC LINK</span>
+                  </button>
+                )}
+              </div>
             )}
 
             {/* Obvious # / % Segmented Toggle */}
@@ -106,10 +161,10 @@ export const EditorialDashboardScreen: React.FC = () => {
               onClick={() => setViewMode(prev => (prev === 'wins' ? 'percentage' : 'wins'))}
               aria-label="Toggle between win count (#) and win percentage (%)"
               title="Click to toggle between # wins and % win rate"
-              className="flex items-center border-2 border-deep-black bg-deep-black p-0.5 shadow-brutal-sm cursor-pointer select-none active:translate-y-0.5 transition-all"
+              className="h-9 flex items-center border-2 border-deep-black bg-deep-black p-0.5 shadow-brutal-sm cursor-pointer select-none active:translate-y-0.5 transition-all"
             >
               <span
-                className={`px-2.5 py-1 font-mono text-xs sm:text-sm font-black transition-colors ${
+                className={`h-full flex items-center px-2.5 font-mono text-xs sm:text-sm font-black transition-colors ${
                   viewMode === 'wins'
                     ? 'bg-primary text-deep-black'
                     : 'bg-deep-black text-white/60 hover:text-white'
@@ -118,7 +173,7 @@ export const EditorialDashboardScreen: React.FC = () => {
                 #
               </span>
               <span
-                className={`px-2.5 py-1 font-mono text-xs sm:text-sm font-black transition-colors ${
+                className={`h-full flex items-center px-2.5 font-mono text-xs sm:text-sm font-black transition-colors ${
                   viewMode === 'percentage'
                     ? 'bg-primary text-deep-black'
                     : 'bg-deep-black text-white/60 hover:text-white'

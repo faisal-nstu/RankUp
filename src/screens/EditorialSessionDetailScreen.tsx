@@ -1,18 +1,22 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Image as ImageIcon } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { formatDate } from '../lib/utils';
+import { renderSessionCardImage, shareOrDownloadCard } from '../lib/shareCard';
 import { SecondaryButton } from '../components/ui/SecondaryButton';
 
 export const EditorialSessionDetailScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
-  const { sessions, castVote } = useGroup();
+  const { themeOption } = useTheme();
+  const { sessions, games, activeCircle, castVote } = useGroup();
 
   const session = sessions.find(s => s.id === id);
   const [isVoting, setIsVoting] = useState(false);
+  const [sharingImage, setSharingImage] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (!session) {
@@ -52,14 +56,47 @@ export const EditorialSessionDetailScreen: React.FC = () => {
     }
   };
 
+  const handleShareSessionCard = async () => {
+    setSharingImage(true);
+    try {
+      const gameName =
+        session.game?.name || games.find(g => g.id === session.game_id)?.name || 'GAME NIGHT';
+      const blob = await renderSessionCardImage({
+        circleName: activeCircle?.name || null,
+        session,
+        gameName,
+        theme: themeOption,
+      });
+      await shareOrDownloadCard(
+        blob,
+        `rankup-session-${session.session_date}.png`,
+        `${gameName} (${formatDate(session.session_date)})`
+      );
+    } finally {
+      setSharingImage(false);
+    }
+  };
+
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-fadeIn">
-      <Link
-        to="/approvals"
-        className="inline-flex items-center gap-1.5 font-display font-black text-xs uppercase tracking-wider text-deep-black hover:underline"
-      >
-        <ArrowLeft className="w-4 h-4" /> BACK TO APPROVALS
-      </Link>
+      <div className="flex items-center justify-between gap-2">
+        <Link
+          to="/approvals"
+          className="inline-flex items-center gap-1.5 font-display font-black text-xs uppercase tracking-wider text-deep-black hover:underline"
+        >
+          <ArrowLeft className="w-4 h-4" /> BACK TO APPROVALS
+        </Link>
+
+        <button
+          type="button"
+          disabled={sharingImage}
+          onClick={handleShareSessionCard}
+          className="h-9 px-3 border-2 border-deep-black bg-warm-cream hover:bg-deep-black hover:text-primary text-deep-black font-mono text-xs font-black uppercase tracking-wider shadow-brutal-sm cursor-pointer transition inline-flex items-center gap-1.5 disabled:opacity-50"
+        >
+          <ImageIcon className="w-3.5 h-3.5" />
+          <span>{sharingImage ? 'GENERATING...' : 'SHARE'}</span>
+        </button>
+      </div>
 
       <div className="border-4 border-deep-black bg-warm-cream p-6 sm:p-8 shadow-brutal-lg space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b-4 border-deep-black gap-2">
