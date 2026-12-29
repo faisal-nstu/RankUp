@@ -53,12 +53,14 @@ export const PublicCircleLeaderboardScreen: React.FC = () => {
             let totalWins = 0;
             let totalMatches = 0;
             let totalSessions = 0;
+            let fifers = 0;
             for (const s of approved) {
               const r = (s.results || []).find(res => res.user_id === p.id);
               if (r) {
                 totalWins += r.wins;
                 totalMatches += s.total_matches;
                 totalSessions += 1;
+                if (r.wins >= 5) fifers += 1;
               }
             }
             return {
@@ -70,6 +72,7 @@ export const PublicCircleLeaderboardScreen: React.FC = () => {
               total_sessions: totalSessions,
               win_rate: totalMatches > 0 ? (totalWins / totalMatches) * 100 : 0,
               current_streak: 0,
+              fifers,
             };
           });
           stats.sort((a, b) =>
@@ -301,6 +304,15 @@ export const PublicCircleLeaderboardScreen: React.FC = () => {
                         <span className="font-display font-black text-lg sm:text-xl uppercase tracking-tight text-deep-black truncate">
                           {player.display_name}
                         </span>
+                        {(player.fifers || 0) > 0 && (
+                          <span
+                            title={`${player.fifers} Fifer${player.fifers === 1 ? '' : 's'} (5+ wins in a session)`}
+                            className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 bg-primary text-deep-black border-2 border-deep-black font-mono text-[10px] font-black shadow-brutal-sm"
+                          >
+                            <Flame className="w-3 h-3 fill-deep-black" />
+                            <span>{player.fifers}</span>
+                          </span>
+                        )}
                       </div>
 
                       <div className="font-display font-black text-xl sm:text-2xl tabular-nums text-deep-black shrink-0">

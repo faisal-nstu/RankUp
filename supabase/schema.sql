@@ -726,6 +726,7 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 DROP FUNCTION IF EXISTS public.get_leaderboard(UUID);
+DROP FUNCTION IF EXISTS public.get_leaderboard(UUID, UUID);
 CREATE OR REPLACE FUNCTION public.get_leaderboard(
   p_game_id UUID DEFAULT NULL,
   p_circle_id UUID DEFAULT NULL
@@ -739,7 +740,8 @@ RETURNS TABLE (
   total_matches BIGINT,
   total_sessions BIGINT,
   win_rate NUMERIC,
-  current_streak INT
+  current_streak INT,
+  fifers BIGINT
 ) AS $$
 BEGIN
   RETURN QUERY
@@ -750,7 +752,8 @@ BEGIN
       p.avatar_url,
       COALESCE(SUM(sr.wins), 0)::BIGINT AS total_wins,
       COALESCE(SUM(s.total_matches), 0)::BIGINT AS total_matches,
-      COUNT(s.id)::BIGINT AS total_sessions
+      COUNT(s.id)::BIGINT AS total_sessions,
+      COUNT(s.id) FILTER (WHERE sr.wins >= 5)::BIGINT AS fifers
     FROM public.profiles p
     LEFT JOIN public.session_results sr ON sr.user_id = p.id
     LEFT JOIN public.sessions s ON s.id = sr.session_id
@@ -768,6 +771,7 @@ BEGIN
       user_stats.total_wins,
       user_stats.total_matches,
       user_stats.total_sessions,
+      user_stats.fifers,
       CASE
         WHEN user_stats.total_matches > 0 THEN ROUND((user_stats.total_wins::NUMERIC / user_stats.total_matches::NUMERIC) * 100, 1)
         ELSE 0.0
@@ -784,7 +788,8 @@ BEGIN
     rs.total_matches,
     rs.total_sessions,
     rs.win_rate,
-    0 AS current_streak
+    0 AS current_streak,
+    rs.fifers
   FROM ranked_stats rs
   ORDER BY rs.rank ASC, rs.total_wins DESC;
 END;
@@ -835,6 +840,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER STABLE;
 
+DROP FUNCTION IF EXISTS public.get_public_circle_leaderboard(UUID, UUID);
 CREATE OR REPLACE FUNCTION public.get_public_circle_leaderboard(
   p_circle_id UUID,
   p_game_id UUID DEFAULT NULL
@@ -848,7 +854,8 @@ RETURNS TABLE (
   total_matches BIGINT,
   total_sessions BIGINT,
   win_rate NUMERIC,
-  current_streak INT
+  current_streak INT,
+  fifers BIGINT
 ) AS $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.circles WHERE id = p_circle_id) THEN

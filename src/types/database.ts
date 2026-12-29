@@ -102,6 +102,7 @@ export interface LeaderboardEntry {
   total_sessions: number;
   win_rate: number;
   current_streak: number;
+  fifers?: number;
 }
 
 export interface PlayerStats {
@@ -114,4 +115,5 @@ export interface PlayerStats {
   win_rate: number;
   current_streak: number;
   best_session_wins: number;
+  fifers?: number;
 }

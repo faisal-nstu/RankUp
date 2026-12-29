@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PlusCircle, CheckSquare, Clock, Share2, Check, Image as ImageIcon, Link2 } from 'lucide-react';
+import { PlusCircle, CheckSquare, Clock, Share2, Check, Image as ImageIcon, Link2, Flame } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -233,11 +233,20 @@ export const EditorialDashboardScreen: React.FC = () => {
                   to={`/player/${player.user_id}`}
                   className="flex items-center justify-between py-4 px-2 hover:bg-deep-black/10 transition-colors group"
                 >
-                  {/* Left: Player Name */}
+                  {/* Left: Player Name + Fifer Badge */}
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-display font-black text-lg sm:text-xl uppercase tracking-tight text-deep-black group-hover:underline truncate">
                       {player.display_name}
                     </span>
+                    {(player.fifers || 0) > 0 && (
+                      <span
+                        title={`${player.fifers} Fifer${player.fifers === 1 ? '' : 's'} (5+ wins in a session)`}
+                        className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 bg-primary text-deep-black border-2 border-deep-black font-mono text-[10px] font-black shadow-brutal-sm"
+                      >
+                        <Flame className="w-3 h-3 fill-deep-black" />
+                        <span>{player.fifers}</span>
+                      </span>
+                    )}
                     {isCurrentUser && (
                       <span className="font-mono text-[9px] font-black uppercase px-1.5 py-0.5 bg-deep-black text-primary">
                         YOU

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, Image as ImageIcon, Flame } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -138,12 +138,23 @@ export const EditorialSessionDetailScreen: React.FC = () => {
           </p>
           <div className="border-2 border-deep-black bg-white divide-y-2 divide-deep-black">
             {participants.map(res => (
-              <div key={res.user_id} className="p-3.5 px-4 flex justify-between items-center">
-                <span className="font-display font-black text-sm uppercase">
-                  {res.profile?.display_name || 'Player'}
-                  {res.user_id === session.created_by && ' (SUBMITTER)'}
-                </span>
-                <span className="font-display font-black text-xl text-deep-black">
+              <div key={res.user_id} className="p-3.5 px-4 flex justify-between items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-display font-black text-sm uppercase truncate">
+                    {res.profile?.display_name || 'Player'}
+                    {res.user_id === session.created_by && ' (SUBMITTER)'}
+                  </span>
+                  {res.wins >= 5 && (
+                    <span
+                      title="Fifer (5+ wins in this session)"
+                      className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 bg-primary text-deep-black border-2 border-deep-black font-mono text-[10px] font-black shadow-brutal-sm"
+                    >
+                      <Flame className="w-3 h-3 fill-deep-black" />
+                      <span>FIFER</span>
+                    </span>
+                  )}
+                </div>
+                <span className="font-display font-black text-xl text-deep-black shrink-0">
                   {res.wins} <span className="font-mono text-xs opacity-60">WINS</span>
                 </span>
               </div>

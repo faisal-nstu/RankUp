@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Calendar, ArrowRight, Edit2, Check, Palette } from 'lucide-react';
+import { Calendar, ArrowRight, Edit2, Check, Palette, Flame } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
 import { useTheme, THEME_OPTIONS, ThemeId } from '../context/ThemeContext';
@@ -83,6 +83,15 @@ export const EditorialPlayerProfileScreen: React.FC = () => {
           )}
 
           <div className="mt-4 flex flex-wrap items-center justify-center sm:justify-start gap-2 font-mono text-xs">
+            {(stats.fifers || 0) > 0 && (
+              <span
+                title="5+ wins in a single session"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-primary text-deep-black border-2 border-primary font-black uppercase"
+              >
+                <Flame className="w-3.5 h-3.5 fill-deep-black" />
+                <span>{stats.fifers} {stats.fifers === 1 ? 'FIFER' : 'FIFERS'}</span>
+              </span>
+            )}
             <span className="bg-primary text-deep-black font-black px-2.5 py-1 tracking-wider uppercase">
               RANK #{stats.total_wins > 0 ? 'ACTIVE' : 'UNRANKED'}
             </span>

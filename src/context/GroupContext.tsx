@@ -63,6 +63,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         let totalWins = 0;
         let totalMatches = 0;
         let totalSessions = 0;
+        let fifers = 0;
 
         for (const s of approved) {
           const res = (s.results || []).find(r => r.user_id === p.id);
@@ -70,6 +71,9 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             totalWins += res.wins;
             totalMatches += s.total_matches;
             totalSessions += 1;
+            if (res.wins >= 5) {
+              fifers += 1;
+            }
           }
         }
 
@@ -84,6 +88,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           total_sessions: totalSessions,
           win_rate: winRate,
           current_streak: 0,
+          fifers,
         };
       });
 
@@ -502,9 +507,13 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const prof = players.find(p => p.id === userId);
     const approved = sessions.filter(s => s.status === 'approved');
     let bestSessionWins = 0;
+    let fifers = 0;
     for (const s of approved) {
       const r = (s.results || []).find(res => res.user_id === userId);
-      if (r && r.wins > bestSessionWins) bestSessionWins = r.wins;
+      if (r) {
+        if (r.wins > bestSessionWins) bestSessionWins = r.wins;
+        if (r.wins >= 5) fifers += 1;
+      }
     }
 
     return {
@@ -517,6 +526,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       win_rate: entry?.win_rate || 0,
       current_streak: entry?.current_streak || 0,
       best_session_wins: bestSessionWins,
+      fifers,
     };
   };
 
