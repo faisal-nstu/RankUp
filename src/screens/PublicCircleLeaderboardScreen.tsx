@@ -5,6 +5,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { MockStorageEngine } from '../lib/mockStorage';
 import { Game, LeaderboardEntry } from '../types/database';
 import { formatPercent } from '../lib/utils';
+import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 
 interface PublicCircleInfo {
   id: string;
@@ -301,6 +302,12 @@ export const PublicCircleLeaderboardScreen: React.FC = () => {
                         >
                           {index + 1}
                         </span>
+                        <PlayerAvatar
+                          displayName={player.display_name}
+                          avatarUrl={player.avatar_url}
+                          size="sm"
+                          className="shrink-0"
+                        />
                         <span className="font-display font-black text-lg sm:text-xl uppercase tracking-tight text-deep-black truncate">
                           {player.display_name}
                         </span>

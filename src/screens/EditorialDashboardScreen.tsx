@@ -7,6 +7,7 @@ import { useTheme } from '../context/ThemeContext';
 import { StatCard } from '../components/ui/StatCard';
 import { PrimaryButton } from '../components/ui/PrimaryButton';
 import { SecondaryButton } from '../components/ui/SecondaryButton';
+import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 import { formatDate } from '../lib/utils';
 import { renderLeaderboardCardImage, shareOrDownloadCard } from '../lib/shareCard';
 
@@ -233,8 +234,14 @@ export const EditorialDashboardScreen: React.FC = () => {
                   to={`/player/${player.user_id}`}
                   className="flex items-center justify-between py-4 px-2 hover:bg-deep-black/10 transition-colors group"
                 >
-                  {/* Left: Player Name + Fifer Badge */}
-                  <div className="flex items-center gap-2 min-w-0">
+                  {/* Left: Avatar + Player Name + Fifer Badge */}
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <PlayerAvatar
+                      displayName={player.display_name}
+                      avatarUrl={player.avatar_url}
+                      size="sm"
+                      className="shrink-0"
+                    />
                     <span className="font-display font-black text-lg sm:text-xl uppercase tracking-tight text-deep-black group-hover:underline truncate">
                       {player.display_name}
                     </span>

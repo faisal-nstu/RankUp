@@ -7,6 +7,7 @@ import { useTheme } from '../context/ThemeContext';
 import { formatDate } from '../lib/utils';
 import { renderSessionCardImage, shareOrDownloadCard } from '../lib/shareCard';
 import { SecondaryButton } from '../components/ui/SecondaryButton';
+import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 
 export const EditorialSessionDetailScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -139,7 +140,13 @@ export const EditorialSessionDetailScreen: React.FC = () => {
           <div className="border-2 border-deep-black bg-white divide-y-2 divide-deep-black">
             {participants.map(res => (
               <div key={res.user_id} className="p-3.5 px-4 flex justify-between items-center gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <PlayerAvatar
+                    displayName={res.profile?.display_name || 'Player'}
+                    avatarUrl={res.profile?.avatar_url}
+                    size="sm"
+                    className="shrink-0"
+                  />
                   <span className="font-display font-black text-sm uppercase truncate">
                     {res.profile?.display_name || 'Player'}
                     {res.user_id === session.created_by && ' (SUBMITTER)'}
