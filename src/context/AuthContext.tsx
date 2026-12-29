@@ -16,6 +16,7 @@ interface AuthContextType {
   resetPasswordWithCode: (username: string, code: string, newPassword: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (name: string, avatarUrl?: string) => Promise<void>;
+  uploadAvatar: (file: File) => Promise<string>;
   switchMockUser: (userId: string) => void;
   allMockUsers: Profile[];
 }
@@ -266,6 +267,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(prev => prev ? { ...prev, display_name: displayName, avatar_url: avatarUrl || prev.avatar_url } : null);
   };
 
+  const uploadAvatar = async (file: File): Promise<string> => {
+    if (!user) throw new Error('Must be signed in to upload an avatar.');
+    if (!file.type.startsWith('image/')) {
+      throw new Error('Please select an image file.');
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      throw new Error('Image must be 2 MB or smaller.');
+    }
+
+    if (!isSupabaseConfigured) {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(new Error('Failed to read image file.'));
+        reader.readAsDataURL(file);
+      });
+      await updateProfile(user.display_name, dataUrl);
+      return dataUrl;
+    }
+
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
+    const filePath = `${user.id}/avatar.${ext}`;
+    const { error: uploadErr } = await supabase.storage
+      .from('avatars')
+      .upload(filePath, file, { upsert: true, contentType: file.type });
+
+    if (uploadErr) throw uploadErr;
+
+    const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(filePath);
+    const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+    await updateProfile(user.display_name, publicUrl);
+    return publicUrl;
+  };
+
   const switchMockUser = (userId: string) => {
     localStorage.setItem(CURRENT_MOCK_USER_KEY, userId);
     setMockUserId(userId);
@@ -289,6 +324,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         resetPasswordWithCode,
         signOut,
         updateProfile,
+        uploadAvatar,
         switchMockUser,
         allMockUsers,
       }}

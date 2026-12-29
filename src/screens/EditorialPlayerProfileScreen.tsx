@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Calendar, ArrowRight, Edit2, Check, Palette, Flame } from 'lucide-react';
+import { Calendar, ArrowRight, Edit2, Check, Palette, Flame, Camera } from 'lucide-react';
 import { useGroup } from '../context/GroupContext';
 import { useAuth } from '../context/AuthContext';
 import { useTheme, THEME_OPTIONS, ThemeId } from '../context/ThemeContext';
@@ -10,8 +10,8 @@ import { PlayerAvatar } from '../components/ui/PlayerAvatar';
 
 export const EditorialPlayerProfileScreen: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
-  const { user, updateProfile } = useAuth();
-  const { getPlayerStats, sessions } = useGroup();
+  const { user, updateProfile, uploadAvatar } = useAuth();
+  const { getPlayerStats, sessions, refreshGroupData } = useGroup();
   const { theme, setTheme } = useTheme();
 
   const targetId = userId || user?.id || '';
@@ -20,6 +20,9 @@ export const EditorialPlayerProfileScreen: React.FC = () => {
 
   const [isEditing, setIsEditing] = useState(false);
   const [displayName, setDisplayName] = useState(stats.display_name);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const participatedApprovedSessions = sessions.filter(s =>
     s.status === 'approved' && (s.results || []).some(r => r.user_id === targetId)
@@ -31,16 +34,54 @@ export const EditorialPlayerProfileScreen: React.FC = () => {
     setIsEditing(false);
   };
 
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarError(null);
+    setUploadingAvatar(true);
+    try {
+      await uploadAvatar(file);
+      await refreshGroupData();
+    } catch (err: any) {
+      setAvatarError(err.message || 'Failed to upload avatar.');
+    } finally {
+      setUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-fadeIn">
       {/* Editorial Profile Card */}
       <div className="border-4 border-deep-black bg-deep-black text-white p-6 sm:p-8 shadow-brutal-lg flex flex-col sm:flex-row items-center sm:items-start gap-6">
-        <PlayerAvatar
-          displayName={stats.display_name}
-          avatarUrl={stats.avatar_url}
-          size="xl"
-          className="border-primary"
-        />
+        <div className="relative shrink-0">
+          <PlayerAvatar
+            displayName={stats.display_name}
+            avatarUrl={stats.avatar_url}
+            size="xl"
+            className="border-primary"
+          />
+          {isOwnProfile && (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={uploadingAvatar}
+                onClick={() => fileInputRef.current?.click()}
+                title="Upload new avatar (max 2 MB)"
+                className="absolute -bottom-2 -right-2 p-2 bg-primary text-deep-black border-2 border-deep-black shadow-brutal-sm hover:bg-white transition cursor-pointer disabled:opacity-50"
+              >
+                <Camera className="w-4 h-4" />
+              </button>
+            </>
+          )}
+        </div>
 
         <div className="flex-1 text-center sm:text-left">
           <p className="font-mono text-xs uppercase tracking-widest text-primary font-bold">
@@ -80,6 +121,12 @@ export const EditorialPlayerProfileScreen: React.FC = () => {
                 </button>
               )}
             </div>
+          )}
+
+          {avatarError && (
+            <p className="mt-2 font-mono text-xs text-primary uppercase font-bold">
+              ! {avatarError}
+            </p>
           )}
 
           <div className="mt-4 flex flex-wrap items-center justify-center sm:justify-start gap-2 font-mono text-xs">
